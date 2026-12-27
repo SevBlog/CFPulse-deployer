@@ -1208,7 +1208,7 @@ async function loadConfigInner(env, url, opts, gen) {
 // single source): one schema drives the variables overview;
 // status card shows runtime data only. Storage stays flat KV.
 const VARIABLE_REGISTRY = [
-  ["region","基础","地区","direct",1],["cfipCount","基础","节点上限",999,1],
+  ["region","基础","地区","direct",1],["cfipCount","基础","节点上限","全量",1],
   ["preferredMode","基础","优选模式","aggregate",1],
   ["enableVless","协议","VLESS",true,1],["enableTrojan","协议","Trojan",false,1],
   ["enableXhttp","协议","xhttp",false,0],["includeNative","协议","原生节点",true,0],
@@ -1233,10 +1233,12 @@ function variablesList(cfg) {
     let value = cfg[key];
     if (key === "alpn") value = value || "留空";
     if (key === "carrierInclude") value = value || "不限";
+    if (key === "cfipCount" && value == null) value = "全量";
     const changed = String(value == null ? "" : value) !==
       String(def == null ? "" : def) &&
       !(key === "alpn" && value === "留空") &&
-      !(key === "carrierInclude" && value === "不限");
+      !(key === "carrierInclude" && value === "不限") &&
+      !(key === "cfipCount" && value === "全量");
     return { key, group, label, core: Boolean(core),
       value: typeof value === "boolean" ? (value ? "开" : "关")
         : String(value == null ? "" : value),
@@ -3440,8 +3442,10 @@ async function buildCfboxSubscription(cfg, ctx) {
   pushItem({ ip: nodeDomain(c), port: 443, remark: "native", version: "domain" });
   for (const it of custom) pushItem(it);
   for (const it of items) pushItem(it);
-  if (ordered.length < cap) {
-    for (const it of coldFallbackItems(c, seenAddr, cap - ordered.length))
+  const fillNeed = Number.isFinite(cap) ? cap - ordered.length
+    : (ordered.length > 1 ? 0 : 999); // unlimited: whole pool; empty pool cold-fills 999
+  if (fillNeed > 0) {
+    for (const it of coldFallbackItems(c, seenAddr, fillNeed))
       pushItem(it);
   }
   const picked = ordered.slice(0, cap);
