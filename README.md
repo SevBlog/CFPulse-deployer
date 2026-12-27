@@ -117,6 +117,8 @@ https://raw.githubusercontent.com/lucas8864/CFPulse/main/worker.js
 
 因此 CFPulse 主项目更新并推送到 GitHub 后，Deployer 下次部署会自动使用新代码，不需要再手动同步或重新部署 Deployer。部署日志会显示实际读取到的 CFPulse 版本和源码大小。
 
+仓库同时提供 GitHub Actions 工作流 `.github/workflows/sync-cfpulse-source.yml`：每小时检查一次 CFPulse `main` 分支，也可手动运行；发现 `worker.js` 变化时，自动更新 `public/sources/worker.js` 并提交。这样内置兜底源码也会保持同步。
+
 `public/sources/worker.js` 只作为兜底：GitHub 暂时无法访问、源码校验失败时，Deployer 会改用内置源码继续部署，并在日志中明确提示。
 
 更新已有 CFPulse 项目时，在 Deployer 页面选择“更新已有项目”，填写原项目名，UUID 和 ADMIN_SECRET 留空，点击部署。KV 配置保留。
