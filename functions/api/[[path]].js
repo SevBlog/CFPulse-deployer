@@ -1,5 +1,5 @@
 const API = "https://api.cloudflare.com/client/v4";
-const COMPATIBILITY_DATE = "2026-12-27";
+const COMPATIBILITY_DATE = "2026-12-23";
 
 export async function onRequest(context) {
   const { request } = context;
@@ -95,9 +95,10 @@ async function deploy(data, request) {
 async function loadSource(request, log) {
   const response = await fetch(new URL("/sources/worker.js", request.url));
   if (!response.ok) throw Error(`读取内置 CFPulse 源码失败: HTTP ${response.status}`);
-  const code = await response.text();
-  if (code.length < 10000) throw Error("内置 CFPulse 源码异常过小");
-  log(`已读取内置 CFPulse 源码: ${code.length} bytes`);
+  const bytes = await response.arrayBuffer();
+  const code = new TextDecoder().decode(bytes);
+  if (bytes.byteLength < 10000) throw Error("内置 CFPulse 源码异常过小");
+  log(`已读取内置 CFPulse 源码: ${bytes.byteLength} bytes`);
   return code;
 }
 
@@ -185,7 +186,7 @@ async function configurePages(token, accountId, name, uuid, adminSecret, kvId, l
 }
 
 async function deployPages(token, accountId, name, code, log) {
-  const hash = await sha256Hex(code);
+  const hash = await md5Hex(code);
   const form = new FormData();
   form.append("_worker.js", new Blob([code], { type: "application/javascript" }), "_worker.js");
   form.append("manifest", JSON.stringify({ "/_worker.js": hash }));
@@ -312,8 +313,8 @@ function upsert(bindings, item) {
   const index = bindings.findIndex(x => x.name === item.name);
   if (index >= 0) bindings[index] = item; else bindings.push(item);
 }
-async function sha256Hex(value) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+async function md5Hex(value) {
+  const digest = await crypto.subtle.digest("MD5", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
 async function cf(token, path, options = {}) {
