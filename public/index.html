@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>CFPulse Deployer</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>CFPulse Deployer</h1>
+    <p>Workers / Pages 自动部署 · UUID · KV · Secret · Cron · 自定义域名</p>
+  </header>
+
+  <section class="card">
+    <label>Cloudflare API Token
+      <input id="apiToken" type="password" autocomplete="off" placeholder="只在本次请求中使用，不保存">
+    </label>
+    <div class="row">
+      <button id="loadBtn">验证并加载账户</button>
+      <span id="status">等待操作</span>
+    </div>
+    <small>Token 权限：Workers Scripts Edit、Workers KV Storage Edit、Cloudflare Pages Edit、Workers Routes Edit、Zone DNS Edit、Account Settings Read。</small>
+  </section>
+
+  <section class="card grid">
+    <label>Account<select id="account"><option value="">先加载账户</option></select></label>
+    <label>部署模式
+      <select id="deployMode"><option value="create">新建</option><option value="update">更新已有项目</option></select>
+    </label>
+    <label>部署类型
+      <select id="deployType"><option value="worker">Workers（带 Cron）</option><option value="pages">Pages（无 Cron）</option></select>
+    </label>
+    <label>项目名称
+      <span class="row"><input id="projectName" placeholder="自动生成"><button id="generateName" type="button">重新生成</button></span>
+    </label>
+    <label>UUID<input id="uuid" placeholder="新建留空自动生成；更新留空保留原值"></label>
+    <label>ADMIN_SECRET<input id="adminSecret" type="password" placeholder="至少 8 位；更新留空保留原值"></label>
+    <label>KV<select id="kv"><option value="">自动创建 KV</option></select></label>
+    <label>KV 名称<input id="kvTitle" placeholder="留空使用项目名-kv"></label>
+    <label>自定义域名 Zone<select id="zone"><option value="">不绑定自定义域名</option></select></label>
+    <label>最终自定义域名<input id="generatedDomain" readonly placeholder="项目名称.Zone"></label>
+  </section>
+
+  <section class="card">
+    <div class="row">
+      <button id="resourceBtn">刷新资源</button>
+      <button id="deployBtn" class="primary">开始部署</button>
+    </div>
+    <div id="result" class="result" hidden></div>
+    <h2>日志</h2>
+    <pre id="logs">等待操作...</pre>
+  </section>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
