@@ -198,14 +198,35 @@ async function deployPages(token, accountId, name, code, log) {
 async function bindWorkerDomain(token, accountId, name, domain, log) {
   const zone = await findZone(token, domain);
   if (!zone) throw Error(`未找到 Zone: ${domain}`);
-  await ensureWorkerDns(token, zone, domain, log);
-  const routes = await cf(token, `/zones/${zone.id}/workers/routes?per_page=100`);
-  const pattern = `${domain}/*`;
-  const old = routes.find(r => String(r.pattern).toLowerCase() === pattern.toLowerCase());
-  if (old?.id) await cf(token, `/zones/${zone.id}/workers/routes/${old.id}`, { method: "PUT", body: { pattern, script: name } });
-  else await cf(token, `/zones/${zone.id}/workers/routes`, { method: "POST", body: { pattern, script: name } });
-  log(`Worker Route 已绑定: ${pattern} -> ${name}`);
-  return { name: domain };
+
+  const existingDomains = await cf(token, `/accounts/${accountId}/workers/domains?hostname=${encodeURIComponent(domain)}`).catch(() => []);
+  const existing = Array.isArray(existingDomains) ? existingDomains.find(x => x.hostname === domain) : null;
+  if (existing && existing.service !== name) throw Error(`${domain} 已绑定 Worker ${existing.service}，未覆盖`);
+
+  // Migrate deployments created by the old Route + AAAA 100:: method.
+  const routes = await cf(token, `/zones/${zone.id}/workers/routes?per_page=100`).catch(() => []);
+  const oldRoute = routes.find(r => String(r.pattern || "").toLowerCase() === `${domain}/*`.toLowerCase());
+  if (oldRoute) {
+    if (oldRoute.script !== name) throw Error(`${domain} 已有 Worker Route 指向 ${oldRoute.script}，未覆盖`);
+    await cf(token, `/zones/${zone.id}/workers/routes/${oldRoute.id}`, { method: "DELETE" });
+    log(`已删除旧 Worker Route: ${domain}/* -> ${name}`);
+  }
+  const records = await dnsRecords(token, zone.id, domain);
+  for (const record of records) {
+    if (record.type === "AAAA" && record.content === "100::") {
+      await cf(token, `/zones/${zone.id}/dns_records/${record.id}`, { method: "DELETE" });
+      log(`已删除旧占位 DNS: AAAA ${domain} -> 100::`);
+    } else if (["A", "AAAA", "CNAME"].includes(record.type) && !existing) {
+      throw Error(`${domain} 已有 ${record.type} 记录，未覆盖`);
+    }
+  }
+
+  const result = await cf(token, `/accounts/${accountId}/workers/domains`, {
+    method: "PUT",
+    body: { zone_id: zone.id, hostname: domain, service: name, environment: "production" }
+  });
+  log(`Worker 自定义域名已绑定: ${domain} -> Worker ${name}`);
+  return { name: domain, id: result?.id || existing?.id || null };
 }
 
 async function bindPagesDomain(token, accountId, name, domain, log) {
@@ -218,21 +239,6 @@ async function bindPagesDomain(token, accountId, name, domain, log) {
   }
   await ensurePagesDns(token, zone, domain, `${name}.pages.dev`, log);
   return { name: domain };
-}
-
-async function ensureWorkerDns(token, zone, domain, log) {
-  const records = await dnsRecords(token, zone.id, domain);
-  if (records.some(r => r.type === "CNAME")) throw Error(`${domain} 已有 CNAME，未覆盖`);
-  const placeholder = records.find(r => r.type === "AAAA" && r.content === "100::");
-  if (placeholder) {
-    if (!placeholder.proxied) await cf(token, `/zones/${zone.id}/dns_records/${placeholder.id}`, { method: "PUT", body: { type: "AAAA", name: domain, content: "100::", ttl: 1, proxied: true } });
-    log(`Worker DNS 已就绪: AAAA ${domain} -> 100::`);
-    return;
-  }
-  const real = records.find(r => ["A", "AAAA"].includes(r.type));
-  if (real) throw Error(`${domain} 已有 ${real.type} 记录，未覆盖`);
-  await cf(token, `/zones/${zone.id}/dns_records`, { method: "POST", body: { type: "AAAA", name: domain, content: "100::", ttl: 1, proxied: true } });
-  log(`Worker DNS 已创建: AAAA ${domain} -> 100::`);
 }
 
 async function ensurePagesDns(token, zone, domain, target, log) {
@@ -275,11 +281,8 @@ async function verifyDeployment(token, accountId, type, name, domain, log) {
     }
   }
   if (type === "worker" && domain) {
-    const zone = await findZone(token, domain);
-    if (zone) {
-      const routes = await cf(token, `/zones/${zone.id}/workers/routes?per_page=100`);
-      result.domain = routes.some(r => String(r.pattern).toLowerCase() === `${domain}/*`.toLowerCase() && r.script === name);
-    }
+    const domains = await cf(token, `/accounts/${accountId}/workers/domains?hostname=${encodeURIComponent(domain)}`).catch(() => []);
+    result.domain = Array.isArray(domains) && domains.some(x => x.hostname === domain && x.service === name);
   }
   log(`验证结果: ${JSON.stringify(result)}`);
   return result;

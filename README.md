@@ -9,7 +9,7 @@ CFPulse 自动部署工具。参考 CFBox Deployer 的 Web 部署流程，为 CF
 - `UUID`、`ADMIN_SECRET` 使用 Secret 写入
 - Workers 自动启用 `workers.dev` 并设置每 20 分钟 Cron
 - Pages 使用 Direct Upload 部署 `dist/_worker.js` 等价文件
-- 自动绑定随机子域：Workers Route + AAAA `100::`，Pages Custom Domain + CNAME
+- 自动绑定随机子域：Workers Custom Domain 直接绑定 Worker，Pages Custom Domain + CNAME
 - 部署后验证项目、KV 绑定和域名绑定
 - CFPulse 源码内置在 `public/sources/worker.js`，不依赖运行时下载第三方源码
 
@@ -143,7 +143,7 @@ npm run dev
 
 - API Token、UUID、ADMIN_SECRET 不写入仓库。
 - Deployer 后端不保存 Token，只转发到 Cloudflare API。
-- 自定义域名已有真实 A、AAAA 或冲突 CNAME 时，Deployer 会停止并报错，不覆盖现有业务。
+- Workers 自定义域名使用 Custom Domain 绑定，不创建 Worker Route；旧版 Route + AAAA `100::` 会在更新同一项目时自动迁移。已有真实 A、AAAA 或冲突 CNAME 时停止并报错，不覆盖现有业务。
 - 部署结果页会显示 UUID 和完整订阅地址，不要截图公开。
 - 公开部署 Deployer 时，建议给 Deployer 域名加 Cloudflare Access，只允许自己访问。
 
