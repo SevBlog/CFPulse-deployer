@@ -11,7 +11,7 @@ CFPulse 自动部署工具。参考 CFBox Deployer 的 Web 部署流程，为 CF
 - Pages 使用 Direct Upload 部署 `dist/_worker.js` 等价文件
 - 自动绑定随机子域：Workers Custom Domain 直接绑定 Worker，Pages Custom Domain + CNAME
 - 部署后验证项目、KV 绑定和域名绑定
-- CFPulse 源码内置在 `public/sources/worker.js`，不依赖运行时下载第三方源码
+- 部署时优先从 CFPulse GitHub `main` 分支读取最新 `worker.js`，CFPulse 更新后无需重新部署 Deployer；GitHub 读取失败时自动使用内置源码兜底
 
 ## 部署 Deployer 本身
 
@@ -107,27 +107,19 @@ https://你的域名/<UUID>/sub
 3. 复制订阅，手机和电脑不连节点更新一次。
 4. 连接节点测试网页和视频。
 
-## 更新 CFPulse 源码
+## CFPulse 源码同步
 
-Deployer 内置源码在 `public/sources/worker.js`。CFPulse 主源码更新后，先同步：
+Deployer 每次部署时都会优先从 CFPulse GitHub `main` 分支读取最新 `worker.js`：
 
-```powershell
-npm run sync-source
+```text
+https://raw.githubusercontent.com/lucas8864/CFPulse/main/worker.js
 ```
 
-默认从同级目录 `../cfpulse-versions/workers/worker.js` 复制。也可以指定路径：
+因此 CFPulse 主项目更新并推送到 GitHub 后，Deployer 下次部署会自动使用新代码，不需要再手动同步或重新部署 Deployer。部署日志会显示实际读取到的 CFPulse 版本和源码大小。
 
-```powershell
-node scripts/sync-source.mjs C:\path\to\worker.js
-```
+`public/sources/worker.js` 只作为兜底：GitHub 暂时无法访问、源码校验失败时，Deployer 会改用内置源码继续部署，并在日志中明确提示。
 
-同步后重新部署 Deployer：
-
-```powershell
-npx wrangler pages deploy public --project-name cfpulse-deployer --branch main --commit-dirty=true
-```
-
-然后在 Deployer 页面选择“更新已有项目”，填写原项目名，UUID 和 ADMIN_SECRET 留空，点击部署。KV 配置保留。
+更新已有 CFPulse 项目时，在 Deployer 页面选择“更新已有项目”，填写原项目名，UUID 和 ADMIN_SECRET 留空，点击部署。KV 配置保留。
 
 ## 本地开发
 
@@ -156,7 +148,7 @@ cfpulse-deployer/
 │   ├── index.html              # Web UI
 │   ├── app.js
 │   ├── styles.css
-│   └── sources/worker.js       # 内置 CFPulse 源码
+│   └── sources/worker.js       # 内置兜底源码
 ├── scripts/sync-source.mjs     # 同步 CFPulse 源码
 ├── package.json
 ├── wrangler.toml

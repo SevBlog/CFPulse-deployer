@@ -1,5 +1,6 @@
 const API = "https://api.cloudflare.com/client/v4";
 const COMPATIBILITY_DATE = "2026-12-23";
+const CFPULSE_SOURCE_URL = "https://raw.githubusercontent.com/lucas8864/CFPulse/main/worker.js";
 
 export async function onRequest(context) {
   const { request } = context;
@@ -93,13 +94,37 @@ async function deploy(data, request) {
 }
 
 async function loadSource(request, log) {
+  try {
+    const response = await fetch(`${CFPULSE_SOURCE_URL}?t=${Date.now()}`, {
+      headers: { "cache-control": "no-cache" },
+      cf: { cacheTtl: 0, cacheEverything: false }
+    });
+    if (!response.ok) throw Error(`HTTP ${response.status}`);
+    const bytes = await response.arrayBuffer();
+    const code = new TextDecoder().decode(bytes);
+    validateSource(code, bytes.byteLength);
+    const version = code.match(/CFPULSE_VERSION\s*=\s*["']([^"']+)["']/)?.[1] || "unknown";
+    log(`已从 CFPulse GitHub main 读取最新源码: ${version}, ${bytes.byteLength} bytes`);
+    return code;
+  } catch (error) {
+    log(`读取 CFPulse GitHub 最新源码失败，改用内置源码: ${error?.message || error}`);
+  }
+
   const response = await fetch(new URL("/sources/worker.js", request.url));
   if (!response.ok) throw Error(`读取内置 CFPulse 源码失败: HTTP ${response.status}`);
   const bytes = await response.arrayBuffer();
   const code = new TextDecoder().decode(bytes);
-  if (bytes.byteLength < 10000) throw Error("内置 CFPulse 源码异常过小");
-  log(`已读取内置 CFPulse 源码: ${bytes.byteLength} bytes`);
+  validateSource(code, bytes.byteLength);
+  const version = code.match(/CFPULSE_VERSION\s*=\s*["']([^"']+)["']/)?.[1] || "unknown";
+  log(`已读取内置 CFPulse 源码: ${version}, ${bytes.byteLength} bytes`);
   return code;
+}
+
+function validateSource(code, byteLength) {
+  if (byteLength < 10000) throw Error("CFPulse 源码异常过小");
+  if (!code.includes("CFPULSE_VERSION") || !code.includes("export default")) {
+    throw Error("CFPulse 源码校验失败");
+  }
 }
 
 async function resolveKv(token, accountId, id, title, log) {
