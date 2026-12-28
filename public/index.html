@@ -3,28 +3,41 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>CFPulse Deployer</title>
+  <title>CFPulse 云端一键部署工具</title>
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="bg-glow" aria-hidden="true"></div>
 <main>
-  <header>
-    <h1>CFPulse Deployer</h1>
-    <p>Workers / Pages 自动部署 · UUID · KV · Secret · Cron · 自定义域名</p>
+  <header class="hero">
+    <div class="hero-top">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">CFPulse</span>
+      <span class="hero-badge"><span class="pulse-dot"></span>AI DEPLOY CONSOLE</span>
+    </div>
+    <h1>云端一键部署工具</h1>
+    <p class="hero-sub">Workers / Pages 自动部署 · UUID · KV · Secret · Cron · 自定义域名</p>
+    <div class="hero-chips" aria-hidden="true">
+      <span>EDGE NETWORK</span><span>ZERO SERVER</span><span>ONE CLICK</span>
+    </div>
   </header>
 
   <section class="card">
+    <h2><span class="card-num">01</span>连接 Cloudflare</h2>
     <label>Cloudflare API Token
       <input id="apiToken" type="password" autocomplete="off" placeholder="只在本次请求中使用，不保存">
     </label>
     <div class="row">
       <button id="loadBtn">验证并加载账户</button>
-      <span id="status">等待操作</span>
+      <span id="status" class="status">等待操作</span>
     </div>
     <small>Token 权限：Workers Scripts Edit、Workers KV Storage Edit、Cloudflare Pages Edit、Workers Routes Edit、Zone DNS Edit、Account Settings Read。</small>
   </section>
 
-  <section class="card grid">
+  <section class="card">
+    <h2><span class="card-num">02</span>部署配置</h2>
+    <div class="grid">
     <label>Account<select id="account"><option value="">先加载账户</option></select></label>
     <label>部署模式
       <select id="deployMode"><option value="create">新建</option><option value="update">更新已有项目</option></select>
@@ -41,17 +54,24 @@
     <label>KV 名称<input id="kvTitle" placeholder="留空使用项目名-kv"></label>
     <label>自定义域名 Zone<select id="zone"><option value="">不绑定自定义域名</option></select></label>
     <label>最终自定义域名<input id="generatedDomain" readonly placeholder="项目名称.Zone"></label>
+    </div>
   </section>
 
   <section class="card">
+    <h2><span class="card-num">03</span>执行部署</h2>
     <div class="row">
       <button id="resourceBtn">刷新资源</button>
       <button id="deployBtn" class="primary">开始部署</button>
     </div>
     <div id="result" class="result" hidden></div>
-    <h2>日志</h2>
+    <div class="term-head"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>部署日志<span class="term-live">LIVE</span></div>
     <pre id="logs">等待操作...</pre>
   </section>
+
+  <footer class="foot">
+    <a href="https://github.com/lucas8864/CFPulse" target="_blank" rel="noopener">GitHub 项目</a>
+    <a href="https://www.sevblog.xyz/" target="_blank" rel="noopener">博客</a>
+  </footer>
 </main>
 <script src="/app.js"></script>
 </body>
