@@ -3504,8 +3504,13 @@ async function buildCfboxSubscription(cfg, ctx) {
   // fetches at 36 (free-plan 50). All parallel, each source
   // keeps its 4s hard timeout, so worst case is ~4s + fallback.
   const uniqUrls = [...new Set(urls)].slice(0, 36);
+  // Browser-like UA for live source fetch: several bestcf
+  // sources WAF-block non-browser UAs, which on a fresh
+  // instance (no KV pool yet) starved the first subscription
+  // down to the cold-fill floor (999, 2026-12-28).
   const ua = cfg.preferredMode === "generator"
-    ? "edgetunnel CFPulse/" + CFPULSE_VERSION : undefined;
+    ? "edgetunnel CFPulse/" + CFPULSE_VERSION
+    : "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
   const seen = new Set(); const items = []; let sourcesOk = 0;
   const merge = (list, quota) => {
     let added = 0;
@@ -3587,6 +3592,32 @@ async function buildCfboxSubscription(cfg, ctx) {
       const r = await Promise.allSettled([fetchSource(cfg.cfipUrl, ua, 2500)]);
       if (r[0].status === "fulfilled") merge(r[0].value, sourceQuota(cfg.cfipUrl));
     }
+    // Cold start (fresh deploy, Cron not run yet): build the
+    // KV pool in the background so the next update serves the
+    // probed pool; this response already assembles live below.
+    if (ctx && ctx.waitUntil && cfg._kv &&
+        cfg.preferredMode === "aggregate") {
+      try {
+        ctx.waitUntil(getAggregatedPreferred(cfg, ctx, true)
+          .catch(() => null));
+      } catch (e) { /* background only */ }
+    }
+    // Live items arrive in source order; sort quality-first
+    // (near-region, class, latency) like the pool path so
+    // expansion + tail trim keep the best segment.
+    const regionRankLive = (it) => {
+      const r = preferredRegion(it);
+      return { HK: 0, JP: 1, SG: 2, TW: 3, KR: 4 }[r] ?? 5;
+    };
+    const classRankLive = (it) => ({ region: 0, carrier: 0,
+      fresh: 1, csv: 2, multi: 3, other: 4, random: 5,
+      ipdb: 6, fallback: 7 }[it.srcCls || "other"] ?? 4);
+    items.sort((a, b) =>
+      (regionRankLive(a) - regionRankLive(b)) ||
+      (classRankLive(a) - classRankLive(b)) ||
+      ((Number.isFinite(a.latency) ? a.latency : 99999) -
+       (Number.isFinite(b.latency) ? b.latency : 99999)) ||
+      (itemSourceQuality(a) - itemSourceQuality(b)));
   }
   // Round 5 quality-IP multi-port expansion: marginal nodes
   // pass ~25%, so adding volume cannot reach CFBox 48%.
@@ -3637,18 +3668,20 @@ async function buildCfboxSubscription(cfg, ctx) {
   // Round 5 total ceiling: expansion can overshoot; pool
   // order is quality-first, so trimming the tail cuts far /
   // low classes, not the expanded quality segment.
-  if (poolItems && !Number.isFinite(cap) && ordered.length > 1950)
+  if (!Number.isFinite(cap) && ordered.length > 1950)
     ordered.length = 1950;
   // Round 4 total guard: quality cuts must not drop total
   // under CFBox; official anycast fill (honest 官方随机
   // names, no faked region) tops up to 1850. Expansion
   // normally covers this, so official fill shrinks to ~0.
+  // Cold start included: a fresh instance whose live fetch
+  // came back thin/empty fills to the same 1850 target --
+  // the old 999 cold floor made first updates ship 999
+  // (2026-12-28 fresh deploy), far under the warm total.
   const FILL_TARGET = 1850;
   const fillNeed = Number.isFinite(cap) ? cap - ordered.length
-    : (ordered.length > 1
-        ? (cfg.preferredMode === "aggregate" && cfg.includePreferredIp
-            ? Math.max(0, FILL_TARGET - ordered.length) : 0)
-        : 999); // empty pool cold-fills 999
+    : (cfg.preferredMode === "aggregate" && cfg.includePreferredIp
+        ? Math.max(0, FILL_TARGET - ordered.length) : 0);
   if (fillNeed > 0) {
     for (const it of coldFallbackItems(c, seenAddr, fillNeed))
       pushItem(it);
