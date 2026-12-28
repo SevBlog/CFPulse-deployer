@@ -158,9 +158,9 @@ async function deploy(data, request, env) {
   const requestedUuid = String(data.uuid || "").trim().toLowerCase();
   const uuid = requestedUuid || (mode === "create" ? crypto.randomUUID() : "");
   const adminSecret = String(data.adminSecret || "").trim();
-  if (uuid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uuid)) throw Error("UUID 格式无效");
-  if (adminSecret && adminSecret.length < 8) throw Error("ADMIN_SECRET 至少 8 位");
-  if (adminSecret && uuid && adminSecret === uuid) throw Error("ADMIN_SECRET 不能与 UUID 相同");
+  if (uuid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uuid)) throw Error("UUID 格式不正确");
+  if (adminSecret && adminSecret.length < 8) throw Error("管理口令至少 8 位");
+  if (adminSecret && uuid && adminSecret === uuid) throw Error("管理口令不能与 UUID 相同");
 
   const logs = [];
   const log = message => logs.push(`[${new Date().toLocaleTimeString("zh-CN", { hour12: false })}] ${message}`);
@@ -189,7 +189,7 @@ async function deploy(data, request, env) {
 
   const url = type === "pages" ? `https://${name}.pages.dev` : await enableWorkersDev(token, accountId, name, log);
   const verification = await verifyDeployment(token, accountId, type, name, domain, log);
-  log("部署完成。UUID 与管理口令请立即保存，不要公开。");
+  log("部署完成，请保存 UUID 与管理口令，不要公开。");
   return { projectName: name, deployType: type, uuid: uuid || null, kv, url, customDomain: domainResult?.name || domain || null, verification, logs };
 }
 
@@ -204,10 +204,10 @@ async function loadSource(request, log, env) {
     const code = new TextDecoder().decode(bytes);
     validateSource(code, bytes.byteLength);
     const version = code.match(/CFPULSE_VERSION\s*=\s*["']([^"']+)["']/)?.[1] || "unknown";
-    log(`已从 CFPulse GitHub main 读取最新源码: ${version}, ${bytes.byteLength} bytes`);
+    log(`已读取最新源码 ${version}`);
     return code;
   } catch (error) {
-    log(`读取 CFPulse GitHub 最新源码失败，改用内置源码: ${error?.message || error}`);
+    log("最新源码读取失败，改用内置源码");
   }
 
   const assetUrl = new URL("/sources/worker.js", request.url);
@@ -217,7 +217,7 @@ async function loadSource(request, log, env) {
   const code = new TextDecoder().decode(bytes);
   validateSource(code, bytes.byteLength);
   const version = code.match(/CFPULSE_VERSION\s*=\s*["']([^"']+)["']/)?.[1] || "unknown";
-  log(`已读取内置 CFPulse 源码: ${version}, ${bytes.byteLength} bytes`);
+  log(`已读取内置源码 ${version}`);
   return code;
 }
 
@@ -232,8 +232,8 @@ async function resolveKv(token, accountId, id, title, log) {
   const list = await cf(token, `/accounts/${accountId}/storage/kv/namespaces?per_page=100`);
   if (id) {
     const found = list.find(x => x.id === id);
-    if (!found) throw Error("选择的 KV 不存在");
-    log(`复用 KV: ${found.title}`);
+    if (!found) throw Error("所选存储空间不存在");
+    log(`使用已有存储：${found.title}`);
     return { id: found.id, title: found.title, created: false };
   }
   let candidate = cleanKvTitle(title) || "cfpulse-kv";
@@ -241,7 +241,7 @@ async function resolveKv(token, accountId, id, title, log) {
   let suffix = 1;
   while (list.some(x => x.title === candidate)) candidate = `${base}-${suffix++}`;
   const created = await cf(token, `/accounts/${accountId}/storage/kv/namespaces`, { method: "POST", body: { title: candidate } });
-  log(`创建 KV: ${created.title} (${created.id})`);
+  log(`已创建存储：${created.title}`);
   return { id: created.id, title: created.title, created: true };
 }
 
@@ -265,7 +265,7 @@ async function deployWorker(token, accountId, name, code, uuid, adminSecret, kvI
   })], { type: "application/json" }), "metadata.json");
   form.append("worker.js", new Blob([code], { type: "application/javascript+module" }), "worker.js");
   await cf(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}`, { method: "PUT", body: form });
-  log("Worker 上传完成，UUID/ADMIN_SECRET 为 Secret，KV 绑定名为 KV");
+  log("Worker 已上传，密钥与存储已绑定");
 }
 
 async function setWorkerCron(token, accountId, name, log) {
@@ -273,7 +273,7 @@ async function setWorkerCron(token, accountId, name, log) {
     method: "PUT",
     body: [{ cron: "*/20 * * * *" }]
   });
-  log("Cron 已设置: */20 * * * *");
+  log("定时任务已设置（每 20 分钟）");
 }
 
 async function ensurePagesProject(token, accountId, name, log) {
@@ -308,7 +308,7 @@ async function configurePages(token, accountId, name, uuid, adminSecret, kvId, l
     method: "PATCH",
     body: { deployment_configs: { production: build("production"), preview: build("preview") } }
   });
-  log("Pages Production/Preview 已配置 Secret 与 KV 绑定");
+  log("Pages 配置已更新（密钥与存储已绑定）");
 }
 
 async function deployPages(token, accountId, name, code, log) {
@@ -319,7 +319,7 @@ async function deployPages(token, accountId, name, code, log) {
   form.append("branch", "main");
   form.append("commit_dirty", "true");
   const result = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/deployments`, { method: "POST", body: form });
-  log(`Pages Direct Upload 完成: ${result?.id || "OK"}`);
+  log("Pages 已上传");
 }
 
 async function bindWorkerDomain(token, accountId, name, domain, log) {
@@ -352,7 +352,7 @@ async function bindWorkerDomain(token, accountId, name, domain, log) {
     method: "PUT",
     body: { zone_id: zone.id, hostname: domain, service: name, environment: "production" }
   });
-  log(`Worker 自定义域名已绑定: ${domain} -> Worker ${name}`);
+  log(`域名已绑定：${domain}`);
   return { name: domain, id: result?.id || existing?.id || null };
 }
 
@@ -362,7 +362,7 @@ async function bindPagesDomain(token, accountId, name, domain, log) {
   const domains = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/domains`).catch(() => []);
   if (!domains.some(x => x.name === domain)) {
     await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/domains`, { method: "POST", body: { name: domain } });
-    log(`Pages 自定义域名已提交: ${domain}`);
+    log(`域名已提交绑定：${domain}`);
   }
   await ensurePagesDns(token, zone, domain, `${name}.pages.dev`, log);
   return { name: domain };
@@ -388,7 +388,7 @@ async function enableWorkersDev(token, accountId, name, log) {
   const account = await cf(token, `/accounts/${accountId}/workers/subdomain`);
   if (!account?.subdomain) throw Error("无法读取 workers.dev 子域");
   const url = `https://${name}.${account.subdomain}.workers.dev`;
-  log(`Workers.dev 已启用: ${url}`);
+  log(`访问地址已启用：${url}`);
   return url;
 }
 
@@ -411,7 +411,7 @@ async function verifyDeployment(token, accountId, type, name, domain, log) {
     const domains = await cf(token, `/accounts/${accountId}/workers/domains?hostname=${encodeURIComponent(domain)}`).catch(() => []);
     result.domain = Array.isArray(domains) && domains.some(x => x.hostname === domain && x.service === name);
   }
-  log(`验证结果: ${JSON.stringify(result)}`);
+  log(`验证：项目 ${result.project ? "✓" : "✗"}，存储 ${result.kvBinding ? "✓" : "✗"}，域名 ${result.domain ? "✓" : "—"}`);
   return result;
 }
 

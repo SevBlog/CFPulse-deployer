@@ -23,7 +23,7 @@ function initSavedToken() {
   const saved = remember ? storageGet(TOKEN_STORAGE_KEY) : null;
   if (saved) {
     $("apiToken").value = saved;
-    $("status").textContent = "已填入本机保存的 Token，可直接验证";
+    $("status").textContent = "已填入保存的 Token";
   } else if (!remember) {
     storageRemove(TOKEN_STORAGE_KEY);
   }
@@ -70,7 +70,7 @@ async function loadAccounts() {
   persistToken();
   busy(true);
   try {
-    $("status").textContent = "正在验证 Token...";
+    $("status").textContent = "正在验证…";
     const first = await api("/api/verify", payload());
     renderPermissions(first.permissions);
     const [accounts, zones] = await Promise.all([api("/api/accounts", payload()), api("/api/zones", payload())]);
@@ -81,13 +81,13 @@ async function loadAccounts() {
       renderPermissions(checked.permissions);
     }
     const missing = criticalMissing();
-    $("status").textContent = missing.length ? `Token 有效，但缺关键权限: ${missing.join("、")}` : "Token 有效，关键权限齐全";
-    log(`已加载 ${accounts.accounts.length} 个账户、${zones.zones.length} 个 Zone`);
+    $("status").textContent = missing.length ? `缺关键权限：${missing.join("、")}` : "验证通过，权限齐全";
+    log(`已加载 ${accounts.accounts.length} 个账户、${zones.zones.length} 个域名`);
     await refreshResources();
     if (!$("projectName").value) await generateName();
   } catch (error) {
-    $("status").textContent = "失败";
-    log(`错误: ${error.message}`);
+    $("status").textContent = "验证失败，见日志";
+    log(`失败：${error.message}`);
   } finally { busy(false); }
 }
 function renderPermissions(list) {
@@ -95,14 +95,14 @@ function renderPermissions(list) {
   const box = $("permList");
   if (!permissions) { box.hidden = true; box.innerHTML = ""; return; }
   const icon = { ok: "✓", missing: "✗", unknown: "?" };
-  box.innerHTML = `<div class="perm-head">TOKEN 权限检查</div>` + permissions.map(p => `
+  box.innerHTML = `<div class="perm-head">Token 权限</div>` + permissions.map(p => `
     <div class="perm-row perm-${p.status}">
       <span class="perm-icon">${icon[p.status] || "?"}</span>
       <span class="perm-name">${p.name}${p.critical ? "" : '<em class="perm-tag">自定义域名才需要</em>'}</span>${p.status === "missing" ? `<span class="perm-detail">建 Token 时勾选：${p.guide}</span>` : ""}
     </div>`).join("");
   box.hidden = false;
   const missing = permissions.filter(p => p.status === "missing").map(p => p.name);
-  if (missing.length) log(`权限缺失: ${missing.join("、")}（见 01 卡片清单）`);
+  if (missing.length) log(`权限缺失：${missing.join("、")}`);
 }
 function criticalMissing() {
   if (!permissions) return [];
@@ -114,59 +114,59 @@ function criticalMissing() {
 async function refreshResources() {
   if (!$("account").value) return;
   const result = await api("/api/resources", payload());
-  $("kv").innerHTML = `<option value="">自动创建 KV</option>` + result.kv.map(x => `<option value="${x.id}">${x.title}</option>`).join("");
-  log(`资源: KV ${result.kv.length}，Workers ${result.workers.length}，Pages ${result.pages.length}`);
+  $("kv").innerHTML = `<option value="">自动创建</option>` + result.kv.map(x => `<option value="${x.id}">${x.title}</option>`).join("");
+  log(`已有资源：存储 ${result.kv.length}，Workers ${result.workers.length}，Pages ${result.pages.length}`);
 }
 async function generateName() {
   const result = await api("/api/project-name", payload());
   $("projectName").value = result.projectName;
   updateDomain();
-  log(`项目名称: ${result.projectName}`);
+  log(`项目名称：${result.projectName}`);
 }
 async function deploy() {
   persistToken();
   const missing = criticalMissing();
   if (missing.length) {
-    log(`已阻止部署：缺关键权限 ${missing.join("、")}。请按 01 卡片清单重建 Token 后重新验证。`);
-    $("status").textContent = `缺关键权限: ${missing.join("、")}`;
+    log(`缺关键权限（${missing.join("、")}），已停止部署。请补齐权限后重新验证。`);
+    $("status").textContent = `缺关键权限：${missing.join("、")}`;
     return;
   }
   const zoneMissing = (permissions || []).filter(p => p.status === "missing" && !p.critical).map(p => p.name);
   if (zoneMissing.length && $("zone").value)
-    log(`警告：缺 ${zoneMissing.join("、")}，自定义域名绑定可能失败；不绑域名可正常部署 workers.dev/pages.dev。`);
+    log(`缺域名权限（${zoneMissing.join("、")}），绑定可能失败；不绑域名可正常部署。`);
   busy(true);
   $("result").hidden = true;
   try {
     if (!$("projectName").value) await generateName();
-    log("正在部署，请勿关闭页面...");
+    log("正在部署…");
     const result = await api("/api/deploy", payload());
     for (const line of result.logs || []) logs.push(line);
     $("logs").textContent = logs.join("\n");
     const domain = result.customDomain ? `https://${result.customDomain}` : result.url;
-    $("result").innerHTML = `<strong>部署完成</strong><br>项目: ${result.projectName}<br>地址: <a href="${domain}" target="_blank" rel="noreferrer">${domain}</a>` +
-      (result.uuid ? `<br>UUID: <code>${result.uuid}</code><br>订阅: <code>${domain}/${result.uuid}/sub</code>` : "<br>UUID: 保留原值") +
-      `<br>KV: ${result.kv?.title || "保留原绑定"}<br>验证: ${JSON.stringify(result.verification)}`;
+    $("result").innerHTML = `<strong>部署完成</strong><br>项目：${result.projectName}<br>访问地址：<a href="${domain}" target="_blank" rel="noreferrer">${domain}</a>` +
+      (result.uuid ? `<br>UUID：<code>${result.uuid}</code><br>订阅地址：<code>${domain}/${result.uuid}/sub</code>` : "<br>UUID：保留原值") +
+      `<br>存储：${result.kv?.title || "保留原绑定"}<br>验证：项目 ${result.verification?.project ? "✓" : "✗"} · 存储 ${result.verification?.kvBinding ? "✓" : "✗"} · 域名 ${result.verification?.domain ? "✓" : "—"}`;
     $("result").hidden = false;
   } catch (error) {
-    log(`部署失败: ${error.message}`);
+    log(`部署失败：${error.message}`);
   } finally { busy(false); }
 }
 $("apiToken").addEventListener("input", persistToken);
 $("rememberToken").addEventListener("change", () => {
   persistToken();
-  $("status").textContent = $("rememberToken").checked ? "已开启记住 Token（仅存本机浏览器）" : "已关闭记住 Token，本机保存已清除";
+  $("status").textContent = $("rememberToken").checked ? "已开启记住 Token" : "已关闭，保存已清除";
 });
 $("clearTokenBtn").addEventListener("click", () => {
   storageRemove(TOKEN_STORAGE_KEY);
   $("apiToken").value = "";
   updateClearTokenBtn();
-  $("status").textContent = "已清除本机保存的 Token";
-  log("已清除本机保存的 Token");
+  $("status").textContent = "已清除保存的 Token";
+  log("已清除保存的 Token");
 });
 initSavedToken();
 $("loadBtn").addEventListener("click", loadAccounts);
-$("resourceBtn").addEventListener("click", () => refreshResources().catch(e => log(`错误: ${e.message}`)));
-$("generateName").addEventListener("click", () => generateName().catch(e => log(`错误: ${e.message}`)));
+$("resourceBtn").addEventListener("click", () => refreshResources().catch(e => log(`失败：${e.message}`)));
+$("generateName").addEventListener("click", () => generateName().catch(e => log(`失败：${e.message}`)));
 $("deployBtn").addEventListener("click", deploy);
 $("projectName").addEventListener("input", updateDomain);
 $("zone").addEventListener("change", updateDomain);
