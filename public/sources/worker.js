@@ -6671,7 +6671,7 @@ if(typeof origToggleMode==="function"){
       document.querySelectorAll(".adv,.advonly").forEach(function(el){
         if(el.offsetParent!==null&&i<8){el.style.animationDelay=(i*60)+"ms";i++;}
       });
-      document.body.classList.add("mode-anim-adv");
+      document.body.classList.add("mode-anim-adv");document.querySelectorAll(".card").forEach(function(c,i){c.style.setProperty("--advd",(i*70)+"ms")});document.body.classList.remove("mode-anim");void document.body.offsetWidth;document.body.classList.add("mode-anim");setTimeout(function(){document.body.classList.remove("mode-anim")},1800);
       seam.classList.add("open");
       setTimeout(function(){
         document.querySelectorAll(".adv,.advonly").forEach(function(el){el.style.animationDelay="";});
