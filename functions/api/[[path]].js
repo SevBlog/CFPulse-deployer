@@ -401,13 +401,23 @@ async function enableWorkersDev(token, accountId, name, log) {
 async function checkDomainHttps(host) {
   try {
     const response = await fetch(`https://${host}/`, {
-      redirect: "follow",
-      headers: { "user-agent": "CFPulse-Deployer-Verify/1.0", "cache-control": "no-cache" },
+      redirect: "manual",
+      headers: {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        "accept": "text/html,application/xhtml+xml",
+        "cache-control": "no-cache"
+      },
       cf: { cacheTtl: 0, cacheEverything: false },
       signal: AbortSignal.timeout(5000)
     });
     await response.body?.cancel().catch(() => {});
-    if (response.status === 200) return { ready: true, status: 200, reason: "" };
+    // Any HTTP response below 500 proves DNS + certificate +
+    // routing are live: the app itself may answer 2xx/3xx or
+    // 401/403/404 (login wall, strict mode). Only 5xx (522/523/
+    // 525/526 origin unreachable, 1019 compute loop) or a failed
+    // connection means the domain is not ready yet. Strict 200
+    // with a bot UA misjudged live Workers domains as pending.
+    if (response.status < 500) return { ready: true, status: response.status, reason: "" };
     return { ready: false, status: response.status, reason: `HTTPS 返回 ${response.status}` };
   } catch (error) {
     return { ready: false, status: 0, reason: `HTTPS 未通（${error.name === "TimeoutError" ? "超时" : "连接失败"}）` };
@@ -448,7 +458,7 @@ async function verifyDeployment(token, accountId, type, name, domain, url, log) 
   }
 
   // Real reachability check: badge only turns check when the
-  // hostname actually serves HTTPS 200. Workers is near-instant
+  // hostname actually answers HTTPS (non-5xx). Workers is near-instant
   // (a few quick retries); Pages custom domains take 2-3 minutes
   // to propagate, so return pending and let the frontend poll
   // /api/domain-status without blocking the result box.
@@ -467,7 +477,7 @@ async function verifyDeployment(token, accountId, type, name, domain, url, log) 
     if (attempt < attempts) await new Promise(r => setTimeout(r, 2000));
   }
   if (!result.domain) result.domainReason = lastReason;
-  log(`验证：项目 ${result.project ? "✓" : "✗"}，存储 ${result.kvBinding ? "✓" : "✗"}，域名 ${result.domain ? "✓（HTTPS 200）" : `未就绪（${result.domainReason}）`}`);
+  log(`验证：项目 ${result.project ? "✓" : "✗"}，存储 ${result.kvBinding ? "✓" : "✗"}，域名 ${result.domain ? "✓（HTTPS 已通）" : `未就绪（${result.domainReason}）`}`);
   return result;
 }
 

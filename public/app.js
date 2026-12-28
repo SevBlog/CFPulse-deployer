@@ -168,18 +168,18 @@ async function pollDomain(result) {
   const host = result.customDomain || (() => { try { return new URL(result.url).hostname; } catch { return ""; } })();
   if (!host) return;
   const isPages = result.deployType === "pages";
-  const deadline = Date.now() + (isPages ? 180000 : 30000);
+  const deadline = Date.now() + (isPages ? 180000 : 60000);
   if (isPages) log("Pages 自定义域名生效预计 2-3 分钟，正在等待验证…");
   const badgeEl = () => $("domainBadge");
   const textEl = () => $("domainStatusText");
   while (Date.now() < deadline) {
-    await new Promise(r => setTimeout(r, 10000));
+    await new Promise(r => setTimeout(r, isPages ? 10000 : 5000));
     try {
       const check = await api("/api/domain-status", { ...payload(), domain: host });
       if (check.ready) {
         if (badgeEl()) { badgeEl().className = "badge ok"; badgeEl().textContent = "域名 ✓"; }
-        if (textEl()) textEl().textContent = "已生效（HTTPS 200）";
-        log("域名已生效（HTTPS 200）");
+        if (textEl()) textEl().textContent = "已生效（HTTPS 已通）";
+        log("域名已生效（HTTPS 已通）");
         return;
       }
       if (textEl()) textEl().textContent = `传播中：${check.reason || "等待生效"}${isPages ? "，预计 2-3 分钟" : ""}`;
