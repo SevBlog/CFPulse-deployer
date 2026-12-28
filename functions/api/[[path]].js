@@ -229,7 +229,10 @@ async function loadSource(request, log, env) {
 
 function validateSource(code, byteLength) {
   if (byteLength < 10000) throw Error("CFPulse 源码异常过小");
-  if (!code.includes("CFPULSE_VERSION") || !code.includes("export default")) {
+  // 加密版变量名已混淆，不含 CFPULSE_VERSION 字面量；以 export default + 混淆特征校验
+  const readable = code.includes("CFPULSE_VERSION");
+  const obfuscated = /_0x[0-9a-f]{4,}/.test(code.slice(0, 4096));
+  if (!code.includes("export default") || (!readable && !obfuscated)) {
     throw Error("CFPulse 源码校验失败");
   }
 }
