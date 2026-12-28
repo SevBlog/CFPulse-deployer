@@ -98,8 +98,7 @@ function renderPermissions(list) {
   box.innerHTML = `<div class="perm-head">TOKEN 权限检查</div>` + permissions.map(p => `
     <div class="perm-row perm-${p.status}">
       <span class="perm-icon">${icon[p.status] || "?"}</span>
-      <span class="perm-name">${p.name}${p.critical ? "" : '<em class="perm-tag">自定义域名才需要</em>'}</span>
-      <span class="perm-detail">${p.status === "missing" ? `建 Token 时勾选：${p.guide}` : (p.detail || "")}</span>
+      <span class="perm-name">${p.name}${p.critical ? "" : '<em class="perm-tag">自定义域名才需要</em>'}</span>${p.status === "missing" ? `<span class="perm-detail">建 Token 时勾选：${p.guide}</span>` : ""}
     </div>`).join("");
   box.hidden = false;
   const missing = permissions.filter(p => p.status === "missing").map(p => p.name);
