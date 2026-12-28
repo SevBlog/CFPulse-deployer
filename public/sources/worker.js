@@ -2984,6 +2984,12 @@ function unifiedNodeName(it, cfg) {
   const addr = String((it && it.ip) || "");
   const host = addr.includes(":") && !addr.startsWith("[")
     ? "[" + addr + "]" : addr;
+  const isDomain = /[a-zA-Z]/.test(addr) && !addr.includes(":");
+  if (isDomain) {
+    aliasSeq["domain"] = (aliasSeq["domain"] || 0) + 1;
+    return "域名优选_" + host + ":" + ((it && it.port) || 443) +
+      "_" + String(aliasSeq["domain"]).padStart(2, "0");
+  }
   const seqKey = kind + region + colo;
   aliasSeq[seqKey] = (aliasSeq[seqKey] || 0) + 1;
   const seq = String(aliasSeq[seqKey]).padStart(2, "0");
