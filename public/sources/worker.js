@@ -77,7 +77,7 @@ import { connect } from "cloudflare:sockets";
 
 // Single source of truth for the release shown on the login card,
 // admin panel, status API and response headers. Bump on release.
-const CFPULSE_VERSION = "v1.1.0";
+const CFPULSE_VERSION = "v1.2.0";
 
 const DEFAULT_CFIP_URL =
   "https://raw.githubusercontent.com/lucas8864/WorkerVless2sub/refs/heads/main/addressesapi.txt";
