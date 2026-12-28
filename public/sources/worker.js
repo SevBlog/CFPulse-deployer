@@ -6496,7 +6496,7 @@ admSec.appendChild(admCur);
 var admChkLab=document.createElement("label");admChkLab.className="chk";
 var admChk=document.createElement("input");admChk.type="checkbox";admChk.id="adminStrictToggle";
 admChkLab.appendChild(admChk);
-admChkLab.appendChild(document.createTextNode("严格模式：关闭旧 UUID 入口"));
+admChkLab.appendChild(document.createTextNode("严格模式（只口令入口，关闭 UUID 入口）"));
 admSec.appendChild(admChkLab);
 var admNote=document.createElement("p");admNote.className="note";admNote.id="adminPassNote";
 admNote.textContent="首页输口令进 /admin；开严格模式后旧 UUID 入口关闭，不会锁死。";
@@ -6510,7 +6510,7 @@ function syncAdminSec(){
   if(!window.cfg||!cfg.kvBound&&cfg.adminStrict===undefined)return;
   if(!admDirty)admChk.checked=!!cfg.adminStrict;
   admNote.textContent=(cfg.hasAdminPass?"已设置独立管理口令。":"尚未设置独立管理口令。")
-    +(cfg.adminStrict?"严格模式已开：旧 UUID 入口已关闭，首页输口令进 /admin。":"未开严格模式：旧 UUID 入口照常可用，不会锁死；开启后订阅泄露的 UUID 也进不了面板。");
+    +(cfg.adminStrict?"当前严格模式：只口令入口，首页输口令进 /admin。":"当前非严格模式：UUID 入口与口令入口都能进。");
 }
 // A-batch: no 800ms poll (it rolled back the strict tick before
 // the user could submit). Sync on load + after a successful save.
@@ -6518,14 +6518,14 @@ admBtn.addEventListener("click",async function(){
   if(typeof loaded!=="undefined"&&!loaded){msg("配置未加载完成，已阻止设置口令");return;}
   var pass=admInp.value.trim();
   if(admChk.checked&&!pass&&!(window.cfg&&cfg.hasAdminPass)){msg("先设置管理口令，再开启严格模式");return;}
-  if(admChk.checked&&!confirm("开启严格模式后，旧 UUID 入口立即关闭，只能在首页输管理口令进 /admin。确认？"))return;
+  if(admChk.checked&&!confirm("切到严格模式后，UUID 入口立即关闭，只能首页输口令进 /admin。确认？"))return;
   admBtn.disabled=true;
   try{
     var d=await apiJson("/api/admin/pass",{passcode:pass,currentPasscode:admCur.value.trim(),strict:admChk.checked},{timeout:15000});
     if(d&&d.ok){admInp.value="";admCur.value="";
       if(d.cfgRev){_baseRev=d.cfgRev;if(window.cfg)cfg.cfgRev=d.cfgRev;}
       if(window.cfg){cfg.hasAdminPass=d.hasAdminPass;cfg.adminStrict=d.adminStrict;}
-      admDirty=false;syncAdminSec();msg(d.adminStrict?"严格模式已开，旧入口已关闭":"管理口令已保存");}
+      admDirty=false;syncAdminSec();msg(d.adminStrict?"已切严格模式，UUID 入口已关闭":"管理口令已保存");}
     else msg("设置管理口令失败");
   }catch(e){msg("设置管理口令失败："+e.message);}
   finally{admBtn.disabled=!(typeof loaded!=="undefined"&&loaded);}
