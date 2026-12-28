@@ -7906,6 +7906,21 @@ export default {
 
     const envUuid = String(env.UUID || "").trim().toLowerCase();
     const pathNorm0 = url.pathname.replace(/\/{2,}/g, "/").replace(/\/+$/, "") || "/";
+    // Public health check for the deployer: CORS-readable so the
+    // deploy tool can read the real status code from the user's
+    // browser. A 522 propagation error page has no CORS header
+    // and a 5xx status, so it can never be mistaken for ready.
+    // Returns no config, no version, nothing identifying.
+    if (pathNorm0 === "/healthz") {
+      return new Response(request.method === "HEAD" ? null : "ok", {
+        status: 200,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "access-control-allow-origin": "*",
+          "cache-control": "no-store"
+        }
+      });
+    }
     const fastPath = pathNorm0 === "/sub" ||
       (envUuid && pathNorm0.toLowerCase() === "/" + envUuid + "/sub");
     // First-update latency: start the deterministic fast-bundle

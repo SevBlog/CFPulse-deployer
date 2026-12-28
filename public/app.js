@@ -168,14 +168,18 @@ async function browserDomainReady(host) {
   // Direct check from the user's browser: backend Worker fetch
   // to a same-account proxied hostname can fail (522/1019/DNS
   // not yet synced at the edge) while the domain already works
-  // for real visitors. no-cors resolves opaque on any HTTP
-  // response, which proves DNS + TLS + routing are live.
+  // for real visitors. CORS fetch of CFPulse /healthz reads the
+  // real status code: only 200 means ready. A 522 propagation
+  // error page has no CORS header, so the fetch throws and we
+  // keep waiting -- it can never be mistaken for ready. Old
+  // instances without /healthz also throw here and fall back
+  // to the backend check racing alongside.
   try {
-    await fetch(`https://${host}/?verify=${Date.now()}`, {
-      mode: "no-cors", cache: "no-store",
+    const r = await fetch(`https://${host}/healthz?verify=${Date.now()}`, {
+      mode: "cors", cache: "no-store",
       signal: AbortSignal.timeout(8000)
     });
-    return true;
+    return r.status === 200;
   } catch { return false; }
 }
 
@@ -183,7 +187,12 @@ async function pollDomain(result) {
   const host = result.customDomain || (() => { try { return new URL(result.url).hostname; } catch { return ""; } })();
   if (!host) return;
   const isPages = result.deployType === "pages";
-  const deadline = Date.now() + (isPages ? 180000 : 60000);
+  // Workers custom domains resolve almost immediately: quick
+  // health check only (a few retries over ~15s), no long poll
+  // that misreports a live domain as not ready. Pages domains
+  // propagate for 2-3 minutes and 522 until ready, so poll
+  // strictly until /healthz really returns 200.
+  const deadline = Date.now() + (isPages ? 180000 : 15000);
   if (isPages) log("Pages 自定义域名生效预计 2-3 分钟，正在等待验证…");
   const badgeEl = () => $("domainBadge");
   const textEl = () => $("domainStatusText");
@@ -202,7 +211,7 @@ async function pollDomain(result) {
     if (browserOk) { markReady("浏览器直连已通"); return; }
     if (backend?.ready) { markReady("HTTPS 已通"); return; }
     if (textEl()) textEl().textContent = `传播中：${backend?.reason || "等待生效"}${isPages ? "，预计 2-3 分钟" : ""}`;
-    await new Promise(r => setTimeout(r, isPages ? 10000 : 5000));
+    await new Promise(r => setTimeout(r, isPages ? 10000 : 3000));
   }
   if (badgeEl()) { badgeEl().className = "badge bad"; badgeEl().textContent = "域名 未就绪"; }
   if (textEl()) textEl().textContent = "未就绪：等待超时，请稍后刷新访问地址，或检查域名绑定与 DNS";
