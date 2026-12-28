@@ -145,7 +145,7 @@ async function deploy() {
     const domain = result.customDomain ? `https://${result.customDomain}` : result.url;
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const row = (label, value, copy) => `<span class="result-label">${label}</span><span class="result-value"><span class="val">${value}</span>${copy ? `<button type="button" class="copy-btn" data-copy="${esc(copy)}">复制</button>` : ""}</span>`;
-    const badge = (label, state) => `<span class="badge ${state === true ? "ok" : state === "pending" ? "warn" : state === false ? "bad" : "na"}">${label} ${state === true ? "✓" : state === "pending" ? "传播中" : state === false ? "✗" : "—"}</span>`;
+    const badge = (label, state, id) => `<span ${id ? `id="${id}" ` : ""}class="badge ${state === true ? "ok" : state === "pending" ? "warn" : state === false ? "bad" : "na"}">${label} ${state === true ? "✓" : state === "pending" ? "传播中…" : state === false ? "✗" : "—"}</span>`;
     const sub = result.uuid ? `${domain}/${result.uuid}/sub` : "";
     $("result").innerHTML = `<div class="result-title">部署完成</div><div class="result-grid">` +
       row("项目", esc(result.projectName)) +
@@ -154,13 +154,40 @@ async function deploy() {
         ? row("UUID", esc(result.uuid), result.uuid) + row("订阅地址", esc(sub), sub)
         : row("UUID", "保留原值")) +
       row("存储", esc(result.kv?.title || "保留原绑定")) +
-      `<span class="result-label">验证</span><span class="result-value"><span class="badges">${badge("项目", !!result.verification?.project)}${badge("存储", !!result.verification?.kvBinding)}${badge("域名", result.verification?.domain ? true : "pending")}</span></span>` +
-      (result.verification?.domain ? "" : row("域名状态", esc(`未就绪：${result.verification?.domainReason || "传播中"}，稍后刷新访问地址确认`))) +
+      `<span class="result-label">验证</span><span class="result-value"><span class="badges">${badge("项目", !!result.verification?.project)}${badge("存储", !!result.verification?.kvBinding)}${badge("域名", result.verification?.domain ? true : "pending", "domainBadge")}</span></span>` +
+      (result.verification?.domain ? "" : `<span class="result-label">域名状态</span><span class="result-value"><span class="val" id="domainStatusText">${esc(`传播中：${result.verification?.domainReason || "等待生效"}`)}</span></span>`) +
       `</div>`;
     $("result").hidden = false;
+    if (!result.verification?.domain) pollDomain(result);
   } catch (error) {
     log(`部署失败：${error.message}`);
   } finally { busy(false); }
+}
+
+async function pollDomain(result) {
+  const host = result.customDomain || (() => { try { return new URL(result.url).hostname; } catch { return ""; } })();
+  if (!host) return;
+  const isPages = result.deployType === "pages";
+  const deadline = Date.now() + (isPages ? 180000 : 30000);
+  if (isPages) log("Pages 自定义域名生效预计 2-3 分钟，正在等待验证…");
+  const badgeEl = () => $("domainBadge");
+  const textEl = () => $("domainStatusText");
+  while (Date.now() < deadline) {
+    await new Promise(r => setTimeout(r, 10000));
+    try {
+      const check = await api("/api/domain-status", { ...payload(), domain: host });
+      if (check.ready) {
+        if (badgeEl()) { badgeEl().className = "badge ok"; badgeEl().textContent = "域名 ✓"; }
+        if (textEl()) textEl().textContent = "已生效（HTTPS 200）";
+        log("域名已生效（HTTPS 200）");
+        return;
+      }
+      if (textEl()) textEl().textContent = `传播中：${check.reason || "等待生效"}${isPages ? "，预计 2-3 分钟" : ""}`;
+    } catch { /* keep polling until deadline */ }
+  }
+  if (badgeEl()) { badgeEl().className = "badge bad"; badgeEl().textContent = "域名 未就绪"; }
+  if (textEl()) textEl().textContent = "未就绪：等待超时，请稍后刷新访问地址，或检查域名绑定与 DNS";
+  log("域名等待超时，未就绪");
 }
 $("apiToken").addEventListener("input", persistToken);
 $("rememberToken").addEventListener("change", () => {

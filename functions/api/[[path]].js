@@ -41,6 +41,12 @@ export async function onRequest(context) {
       const accountId = required(data.accountId, "Account ID");
       return json({ ok: true, projectName: await uniqueProjectName(token, accountId) });
     }
+    if (url.pathname === "/api/domain-status") {
+      await cf(token, "/user/tokens/verify");
+      const host = normalizeDomain(data.domain || "");
+      if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) throw Error("域名格式不正确");
+      return json({ ok: true, ...(await checkDomainHttps(host)) });
+    }
     if (url.pathname === "/api/deploy") return json({ ok: true, ...(await deploy(data, request, context.env)) });
     return json({ ok: false, error: "Unknown API" }, 404);
   } catch (error) {
@@ -392,6 +398,22 @@ async function enableWorkersDev(token, accountId, name, log) {
   return url;
 }
 
+async function checkDomainHttps(host) {
+  try {
+    const response = await fetch(`https://${host}/`, {
+      redirect: "follow",
+      headers: { "user-agent": "CFPulse-Deployer-Verify/1.0", "cache-control": "no-cache" },
+      cf: { cacheTtl: 0, cacheEverything: false },
+      signal: AbortSignal.timeout(5000)
+    });
+    await response.body?.cancel().catch(() => {});
+    if (response.status === 200) return { ready: true, status: 200, reason: "" };
+    return { ready: false, status: response.status, reason: `HTTPS 返回 ${response.status}` };
+  } catch (error) {
+    return { ready: false, status: 0, reason: `HTTPS 未通（${error.name === "TimeoutError" ? "超时" : "连接失败"}）` };
+  }
+}
+
 async function verifyDeployment(token, accountId, type, name, domain, url, log) {
   const result = { project: false, kvBinding: false, domain: false, domainStatus: "pending", domainReason: "" };
   let bindingStatus = "";
@@ -425,31 +447,24 @@ async function verifyDeployment(token, accountId, type, name, domain, url, log) 
     result.domainReason = `项目查询失败：${error.message}`;
   }
 
-  // Real reachability check: the badge only turns ✓ when the
-  // deployed hostname actually serves HTTPS 200. Binding records
-  // existing in the API does not mean DNS/cert/routing is live.
-  const target = domain ? `https://${domain}/` : url;
+  // Real reachability check: badge only turns check when the
+  // hostname actually serves HTTPS 200. Workers is near-instant
+  // (a few quick retries); Pages custom domains take 2-3 minutes
+  // to propagate, so return pending and let the frontend poll
+  // /api/domain-status without blocking the result box.
+  const host = domain || new URL(url).hostname;
+  const attempts = type === "worker" ? 3 : 1;
   let lastReason = bindingStatus || "等待域名生效";
-  for (let attempt = 1; attempt <= 5; attempt++) {
-    try {
-      const response = await fetch(target, {
-        redirect: "follow",
-        headers: { "user-agent": "CFPulse-Deployer-Verify/1.0", "cache-control": "no-cache" },
-        cf: { cacheTtl: 0, cacheEverything: false },
-        signal: AbortSignal.timeout(5000)
-      });
-      await response.body?.cancel().catch(() => {});
-      if (response.status === 200) {
-        result.domain = true;
-        result.domainStatus = "ready";
-        result.domainReason = "";
-        break;
-      }
-      lastReason = `HTTPS 返回 ${response.status}${bindingStatus ? `；${bindingStatus}` : ""}`;
-    } catch (error) {
-      lastReason = `HTTPS 未通（${error.name === "TimeoutError" ? "超时" : "连接失败"}）${bindingStatus ? `；${bindingStatus}` : ""}`;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const check = await checkDomainHttps(host);
+    if (check.ready) {
+      result.domain = true;
+      result.domainStatus = "ready";
+      result.domainReason = "";
+      break;
     }
-    if (attempt < 5) await new Promise(r => setTimeout(r, 3000));
+    lastReason = `${check.reason}${bindingStatus ? `；${bindingStatus}` : ""}`;
+    if (attempt < attempts) await new Promise(r => setTimeout(r, 2000));
   }
   if (!result.domain) result.domainReason = lastReason;
   log(`验证：项目 ${result.project ? "✓" : "✗"}，存储 ${result.kvBinding ? "✓" : "✗"}，域名 ${result.domain ? "✓（HTTPS 200）" : `未就绪（${result.domainReason}）`}`);
