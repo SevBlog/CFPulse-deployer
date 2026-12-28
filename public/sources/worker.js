@@ -7264,6 +7264,11 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
     const merged = isDiffSave
       ? Object.assign({}, sanitizeConfig(prev, cfg), migrated, clean)
       : Object.assign({}, migrated, sanitizeConfig(prev, cfg), clean);
+    // Admin credential fields change ONLY via /api/admin/pass:
+    // stored values always win over a stale isolate's cfg, or a
+    // diff save wipes the passcode hash + strict flag (2026-12-28).
+    for (const k of ["adminPassHash","adminPassSalt","adminSessionVer","adminStrict"])
+      if (k in prev) merged[k] = prev[k];
     // Migration corrections must still win over an old stored
     // config (partial save must not whitewash/revive unsafe old
     // values), unless this save explicitly sets the field.
