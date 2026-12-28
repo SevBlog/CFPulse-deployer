@@ -41,7 +41,7 @@ export async function onRequest(context) {
       const accountId = required(data.accountId, "Account ID");
       return json({ ok: true, projectName: await uniqueProjectName(token, accountId) });
     }
-    if (url.pathname === "/api/deploy") return json({ ok: true, ...(await deploy(data, request)) });
+    if (url.pathname === "/api/deploy") return json({ ok: true, ...(await deploy(data, request, context.env)) });
     return json({ ok: false, error: "Unknown API" }, 404);
   } catch (error) {
     return json({ ok: false, error: error?.message || String(error) }, 500);
@@ -147,7 +147,7 @@ async function cfRaw(token, path) {
   }
 }
 
-async function deploy(data, request) {
+async function deploy(data, request, env) {
   const token = required(data.apiToken, "Cloudflare API Token");
   const accountId = required(data.accountId, "Account ID");
   const type = data.deployType === "pages" ? "pages" : "worker";
@@ -165,7 +165,7 @@ async function deploy(data, request) {
   const logs = [];
   const log = message => logs.push(`[${new Date().toLocaleTimeString("zh-CN", { hour12: false })}] ${message}`);
   log(`开始${mode === "create" ? "创建" : "更新"} CFPulse ${type === "pages" ? "Pages" : "Workers"}: ${name}`);
-  const code = await loadSource(request, log);
+  const code = await loadSource(request, log, env);
 
   let kv = null;
   if (mode === "create" || data.kvId) kv = await resolveKv(token, accountId, data.kvId, data.kvTitle || `${name}-kv`, log);
@@ -193,7 +193,7 @@ async function deploy(data, request) {
   return { projectName: name, deployType: type, uuid: uuid || null, kv, url, customDomain: domainResult?.name || domain || null, verification, logs };
 }
 
-async function loadSource(request, log) {
+async function loadSource(request, log, env) {
   try {
     const response = await fetch(`${CFPULSE_SOURCE_URL}?t=${Date.now()}`, {
       headers: { "cache-control": "no-cache" },
@@ -210,7 +210,8 @@ async function loadSource(request, log) {
     log(`读取 CFPulse GitHub 最新源码失败，改用内置源码: ${error?.message || error}`);
   }
 
-  const response = await fetch(new URL("/sources/worker.js", request.url));
+  const assetUrl = new URL("/sources/worker.js", request.url);
+  const response = env?.ASSETS ? await env.ASSETS.fetch(new Request(assetUrl)) : await fetch(assetUrl);
   if (!response.ok) throw Error(`读取内置 CFPulse 源码失败: HTTP ${response.status}`);
   const bytes = await response.arrayBuffer();
   const code = new TextDecoder().decode(bytes);
@@ -472,3 +473,16 @@ function randomAlphaNum(length) {
 async function readJson(request) { const text = await request.text(); return text ? JSON.parse(text) : {}; }
 function cors() { return { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS" }; }
 function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...cors() } }); }
+
+// Pages advanced mode (_worker.js in drag-upload zip): route /api/* to the
+// handler above, everything else to static assets. Without this default
+// export + ASSETS fallback, all requests enter the Worker and Cloudflare
+// returns Error 1019 (compute loop). In functions/ mode this is unused.
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) return onRequest({ request, env, ctx });
+    if (env?.ASSETS) return env.ASSETS.fetch(request);
+    return new Response("Not Found", { status: 404 });
+  }
+};
