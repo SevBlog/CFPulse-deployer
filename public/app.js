@@ -1,6 +1,34 @@
 const $ = id => document.getElementById(id);
 const logs = [];
 let permissions = null;
+const TOKEN_STORAGE_KEY = "cfpulse-deployer.apiToken";
+const REMEMBER_STORAGE_KEY = "cfpulse-deployer.rememberToken";
+function storageGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function storageSet(key, value) { try { localStorage.setItem(key, value); } catch {} }
+function storageRemove(key) { try { localStorage.removeItem(key); } catch {} }
+function updateClearTokenBtn() {
+  $("clearTokenBtn").hidden = !storageGet(TOKEN_STORAGE_KEY);
+}
+function persistToken() {
+  const remember = $("rememberToken").checked;
+  storageSet(REMEMBER_STORAGE_KEY, remember ? "1" : "0");
+  const token = $("apiToken").value.trim();
+  if (remember && token) storageSet(TOKEN_STORAGE_KEY, token);
+  else storageRemove(TOKEN_STORAGE_KEY);
+  updateClearTokenBtn();
+}
+function initSavedToken() {
+  const remember = storageGet(REMEMBER_STORAGE_KEY) !== "0";
+  $("rememberToken").checked = remember;
+  const saved = remember ? storageGet(TOKEN_STORAGE_KEY) : null;
+  if (saved) {
+    $("apiToken").value = saved;
+    $("status").textContent = "已填入本机保存的 Token，可直接验证";
+  } else if (!remember) {
+    storageRemove(TOKEN_STORAGE_KEY);
+  }
+  updateClearTokenBtn();
+}
 function log(message) {
   logs.push(`[${new Date().toLocaleTimeString("zh-CN", { hour12: false })}] ${message}`);
   $("logs").textContent = logs.join("\n");
@@ -39,6 +67,7 @@ function updateDomain() {
   $("generatedDomain").value = name && zone ? `${name}.${zone}` : "";
 }
 async function loadAccounts() {
+  persistToken();
   busy(true);
   try {
     $("status").textContent = "正在验证 Token...";
@@ -96,6 +125,7 @@ async function generateName() {
   log(`项目名称: ${result.projectName}`);
 }
 async function deploy() {
+  persistToken();
   const missing = criticalMissing();
   if (missing.length) {
     log(`已阻止部署：缺关键权限 ${missing.join("、")}。请按 01 卡片清单重建 Token 后重新验证。`);
@@ -122,6 +152,19 @@ async function deploy() {
     log(`部署失败: ${error.message}`);
   } finally { busy(false); }
 }
+$("apiToken").addEventListener("input", persistToken);
+$("rememberToken").addEventListener("change", () => {
+  persistToken();
+  $("status").textContent = $("rememberToken").checked ? "已开启记住 Token（仅存本机浏览器）" : "已关闭记住 Token，本机保存已清除";
+});
+$("clearTokenBtn").addEventListener("click", () => {
+  storageRemove(TOKEN_STORAGE_KEY);
+  $("apiToken").value = "";
+  updateClearTokenBtn();
+  $("status").textContent = "已清除本机保存的 Token";
+  log("已清除本机保存的 Token");
+});
+initSavedToken();
 $("loadBtn").addEventListener("click", loadAccounts);
 $("resourceBtn").addEventListener("click", () => refreshResources().catch(e => log(`错误: ${e.message}`)));
 $("generateName").addEventListener("click", () => generateName().catch(e => log(`错误: ${e.message}`)));

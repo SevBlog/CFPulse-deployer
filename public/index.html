@@ -26,14 +26,18 @@
   <section class="card">
     <h2><span class="card-num">01</span>连接 Cloudflare</h2>
     <label>Cloudflare API Token
-      <input id="apiToken" type="password" autocomplete="off" placeholder="只在本次请求中使用，不保存">
+      <input id="apiToken" type="password" autocomplete="off" placeholder="粘贴 Token，下次打开自动填入">
     </label>
+    <div class="token-save-row">
+      <label class="remember-token"><input id="rememberToken" type="checkbox" checked>记住 Token（仅存本机浏览器）</label>
+      <button id="clearTokenBtn" type="button" hidden>清除已保存 Token</button>
+    </div>
     <div class="row">
       <button id="loadBtn">验证并加载账户</button>
       <span id="status" class="status">等待操作</span>
     </div>
     <div id="permList" class="perm-list" hidden></div>
-    <small>Token 权限：Workers Scripts Edit、Workers KV Storage Edit、Cloudflare Pages Edit、Workers Routes Edit、Zone DNS Edit、Account Settings Read、Zone Read。点「验证并加载账户」逐项检查。</small>
+    <small>Token 仅保存在本机浏览器 localStorage，不上传服务器落盘；调用 Cloudflare API 时经后端转发。共用电脑请取消勾选并清除。权限：Workers Scripts Edit、Workers KV Storage Edit、Cloudflare Pages Edit、Workers Routes Edit、Zone DNS Edit、Account Settings Read、Zone Read。点「验证并加载账户」逐项检查。</small>
   </section>
 
   <section class="card">
