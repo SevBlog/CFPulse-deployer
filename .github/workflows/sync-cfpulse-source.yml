@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir -p public/sources
           curl --fail --location --retry 3 \
-            "https://raw.githubusercontent.com/lucas8864/CFPulse/main/worker.js" \
+            "https://raw.githubusercontent.com/lucas8864/CFPulse/main/worker.obfuscated.js" \
             --output public/sources/worker.js.tmp
           test "$(wc -c < public/sources/worker.js.tmp)" -gt 10000
           grep -q "CFPULSE_VERSION" public/sources/worker.js.tmp
