@@ -1,5 +1,6 @@
 const $ = id => document.getElementById(id);
 const logs = [];
+let permissions = null;
 function log(message) {
   logs.push(`[${new Date().toLocaleTimeString("zh-CN", { hour12: false })}] ${message}`);
   $("logs").textContent = logs.join("\n");
@@ -41,11 +42,17 @@ async function loadAccounts() {
   busy(true);
   try {
     $("status").textContent = "正在验证 Token...";
-    await api("/api/verify", payload());
+    const first = await api("/api/verify", payload());
+    renderPermissions(first.permissions);
     const [accounts, zones] = await Promise.all([api("/api/accounts", payload()), api("/api/zones", payload())]);
     $("account").innerHTML = accounts.accounts.map(a => `<option value="${a.id}">${a.name} (${a.id})</option>`).join("");
     $("zone").innerHTML = `<option value="">不绑定自定义域名</option>` + zones.zones.map(z => `<option value="${z.name}">${z.name}</option>`).join("");
-    $("status").textContent = "Token 有效";
+    if ($("account").value) {
+      const checked = await api("/api/verify", payload());
+      renderPermissions(checked.permissions);
+    }
+    const missing = criticalMissing();
+    $("status").textContent = missing.length ? `Token 有效，但缺关键权限: ${missing.join("、")}` : "Token 有效，关键权限齐全";
     log(`已加载 ${accounts.accounts.length} 个账户、${zones.zones.length} 个 Zone`);
     await refreshResources();
     if (!$("projectName").value) await generateName();
@@ -53,6 +60,28 @@ async function loadAccounts() {
     $("status").textContent = "失败";
     log(`错误: ${error.message}`);
   } finally { busy(false); }
+}
+function renderPermissions(list) {
+  permissions = Array.isArray(list) ? list : null;
+  const box = $("permList");
+  if (!permissions) { box.hidden = true; box.innerHTML = ""; return; }
+  const icon = { ok: "✓", missing: "✗", unknown: "?" };
+  box.innerHTML = `<div class="perm-head">TOKEN 权限检查</div>` + permissions.map(p => `
+    <div class="perm-row perm-${p.status}">
+      <span class="perm-icon">${icon[p.status] || "?"}</span>
+      <span class="perm-name">${p.name}${p.critical ? "" : '<em class="perm-tag">自定义域名才需要</em>'}</span>
+      <span class="perm-detail">${p.status === "missing" ? `建 Token 时勾选：${p.guide}` : (p.detail || "")}</span>
+    </div>`).join("");
+  box.hidden = false;
+  const missing = permissions.filter(p => p.status === "missing").map(p => p.name);
+  if (missing.length) log(`权限缺失: ${missing.join("、")}（见 01 卡片清单）`);
+}
+function criticalMissing() {
+  if (!permissions) return [];
+  const type = $("deployType").value;
+  return permissions
+    .filter(p => p.status === "missing" && p.critical && (p.key !== "pages" || type === "pages") && (p.key !== "workersScripts" || type === "worker"))
+    .map(p => p.name);
 }
 async function refreshResources() {
   if (!$("account").value) return;
@@ -67,6 +96,15 @@ async function generateName() {
   log(`项目名称: ${result.projectName}`);
 }
 async function deploy() {
+  const missing = criticalMissing();
+  if (missing.length) {
+    log(`已阻止部署：缺关键权限 ${missing.join("、")}。请按 01 卡片清单重建 Token 后重新验证。`);
+    $("status").textContent = `缺关键权限: ${missing.join("、")}`;
+    return;
+  }
+  const zoneMissing = (permissions || []).filter(p => p.status === "missing" && !p.critical).map(p => p.name);
+  if (zoneMissing.length && $("zone").value)
+    log(`警告：缺 ${zoneMissing.join("、")}，自定义域名绑定可能失败；不绑域名可正常部署 workers.dev/pages.dev。`);
   busy(true);
   $("result").hidden = true;
   try {

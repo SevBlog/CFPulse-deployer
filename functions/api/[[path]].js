@@ -11,8 +11,9 @@ export async function onRequest(context) {
     const data = request.method === "POST" ? await readJson(request) : {};
     const token = required(data.apiToken, "Cloudflare API Token");
     if (url.pathname === "/api/verify") {
-      await cf(token, "/user/tokens/verify");
-      return json({ ok: true });
+      const verified = await cf(token, "/user/tokens/verify");
+      const permissions = await checkPermissions(token, data.accountId || "", verified?.id || "");
+      return json({ ok: true, permissions });
     }
     if (url.pathname === "/api/accounts") {
       const accounts = await cf(token, "/accounts?per_page=100");
@@ -44,6 +45,105 @@ export async function onRequest(context) {
     return json({ ok: false, error: "Unknown API" }, 404);
   } catch (error) {
     return json({ ok: false, error: error?.message || String(error) }, 500);
+  }
+}
+
+// ---- Token permission check -------------------------------------------------
+// Required groups. scope: account permissions block deployment when missing;
+// zone permissions only warn (workers.dev / pages.dev deploy still works).
+const PERMISSION_DEFS = [
+  { key: "workersScripts", name: "Workers Scripts Edit", scope: "account", critical: true,
+    match: /workers scripts/i, guide: "账户 → Workers Scripts → 编辑" },
+  { key: "workersKv", name: "Workers KV Storage Edit", scope: "account", critical: true,
+    match: /workers kv storage/i, guide: "账户 → Workers KV Storage → 编辑" },
+  { key: "pages", name: "Cloudflare Pages Edit", scope: "account", critical: true,
+    match: /(cloudflare )?pages/i, guide: "账户 → Cloudflare Pages → 编辑" },
+  { key: "accountSettings", name: "Account Settings Read", scope: "account", critical: true,
+    match: /account settings/i, guide: "账户 → Account Settings → 读取" },
+  { key: "workersRoutes", name: "Workers Routes Edit", scope: "zone", critical: false,
+    match: /workers routes/i, guide: "区域 → Workers Routes → 编辑" },
+  { key: "zoneDns", name: "Zone DNS Edit", scope: "zone", critical: false,
+    match: /^dns\b|zone dns/i, guide: "区域 → DNS → 编辑" },
+  { key: "zoneRead", name: "Zone Read", scope: "zone", critical: false,
+    match: /^zone read$/i, guide: "区域 → Zone → 读取" }
+];
+
+async function checkPermissions(token, accountId, tokenId) {
+  const results = PERMISSION_DEFS.map(d => ({ key: d.key, name: d.name, scope: d.scope,
+    critical: d.critical, guide: d.guide, status: "unknown", method: "", detail: "" }));
+  const set = (key, status, method, detail = "") => {
+    const r = results.find(x => x.key === key);
+    if (r && r.status === "unknown") Object.assign(r, { status, method, detail });
+  };
+
+  // 1) Try reading the token's own policies (exact Edit/Read distinction).
+  if (tokenId) {
+    const own = await cfRaw(token, `/user/tokens/${encodeURIComponent(tokenId)}`);
+    const policies = own.ok ? (own.result?.policies || []) : [];
+    if (policies.length) {
+      const groups = policies.flatMap(pol => (pol.permission_groups || []).map(g => String(g.name || "")));
+      for (const def of PERMISSION_DEFS) {
+        const hit = groups.find(g => def.match.test(g));
+        if (hit) {
+          const edit = /edit|write/i.test(hit);
+          const needsEdit = /Edit$/.test(def.name);
+          set(def.key, needsEdit && !edit ? "missing" : "ok", "token-policies",
+            needsEdit && !edit ? `只有 ${hit}，需要 Edit` : hit);
+        } else {
+          set(def.key, "missing", "token-policies", "Token 策略中无此权限组");
+        }
+      }
+      return results;
+    }
+  }
+
+  // 2) Functional read-only probes (Edit itself cannot be probed without
+  //    writing; a successful list proves at least Read, 401/403 proves lack).
+  const accounts = await cfRaw(token, "/accounts?per_page=100");
+  const accountList = accounts.ok && Array.isArray(accounts.result) ? accounts.result : [];
+  set("accountSettings", accounts.ok ? "ok" : "missing", "probe",
+    accounts.ok ? "可列出账户（只读探针）" : `列账户失败 HTTP ${accounts.status}`);
+  const acct = accountId || accountList[0]?.id || "";
+  if (acct) {
+    const [scripts, kv, pages] = await Promise.all([
+      cfRaw(token, `/accounts/${acct}/workers/scripts?per_page=1`),
+      cfRaw(token, `/accounts/${acct}/storage/kv/namespaces?per_page=1`),
+      cfRaw(token, `/accounts/${acct}/pages/projects?per_page=1`)
+    ]);
+    const probe = (key, r, label) => set(key, r.ok ? "ok" : "missing", "probe",
+      r.ok ? `可列出${label}（只读探针，Edit 未实测）` : `列${label}失败 HTTP ${r.status}`);
+    probe("workersScripts", scripts, " Workers 脚本");
+    probe("workersKv", kv, " KV 命名空间");
+    probe("pages", pages, " Pages 项目");
+  }
+  const zones = await cfRaw(token, "/zones?per_page=5&status=active");
+  const zoneList = zones.ok && Array.isArray(zones.result) ? zones.result : [];
+  set("zoneRead", zones.ok ? "ok" : "missing", "probe",
+    zones.ok ? "可列出 Zone（只读探针）" : `列 Zone 失败 HTTP ${zones.status}`);
+  if (zoneList.length) {
+    const zid = zoneList[0].id;
+    const [routes, dns] = await Promise.all([
+      cfRaw(token, `/zones/${zid}/workers/routes?per_page=1`),
+      cfRaw(token, `/zones/${zid}/dns_records?per_page=1`)
+    ]);
+    set("workersRoutes", routes.ok ? "ok" : "missing", "probe",
+      routes.ok ? "可列出 Worker Routes（只读探针，Edit 未实测）" : `列 Routes 失败 HTTP ${routes.status}`);
+    set("zoneDns", dns.ok ? "ok" : "missing", "probe",
+      dns.ok ? "可列出 DNS 记录（只读探针，Edit 未实测）" : `列 DNS 失败 HTTP ${dns.status}`);
+  } else if (zones.ok) {
+    for (const key of ["workersRoutes", "zoneDns"])
+      set(key, "unknown", "probe", "账户下无 Zone，无法探针；绑定自定义域名时才需要");
+  }
+  return results;
+}
+
+async function cfRaw(token, path) {
+  try {
+    const response = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });
+    const data = await response.json().catch(() => null);
+    return { ok: response.ok && data?.success !== false, status: response.status, result: data?.result ?? null };
+  } catch {
+    return { ok: false, status: 0, result: null };
   }
 }
 
