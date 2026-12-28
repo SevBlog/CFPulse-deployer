@@ -143,9 +143,19 @@ async function deploy() {
     for (const line of result.logs || []) logs.push(line);
     $("logs").textContent = logs.join("\n");
     const domain = result.customDomain ? `https://${result.customDomain}` : result.url;
-    $("result").innerHTML = `<strong>部署完成</strong><br>项目：${result.projectName}<br>访问地址：<a href="${domain}" target="_blank" rel="noreferrer">${domain}</a>` +
-      (result.uuid ? `<br>UUID：<code>${result.uuid}</code><br>订阅地址：<code>${domain}/${result.uuid}/sub</code>` : "<br>UUID：保留原值") +
-      `<br>存储：${result.kv?.title || "保留原绑定"}<br>验证：项目 ${result.verification?.project ? "✓" : "✗"} · 存储 ${result.verification?.kvBinding ? "✓" : "✗"} · 域名 ${result.verification?.domain ? "✓" : "—"}`;
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const row = (label, value, copy) => `<span class="result-label">${label}</span><span class="result-value"><span class="val">${value}</span>${copy ? `<button type="button" class="copy-btn" data-copy="${esc(copy)}">复制</button>` : ""}</span>`;
+    const badge = (label, state) => `<span class="badge ${state === true ? "ok" : state === false ? "bad" : "na"}">${label} ${state === true ? "✓" : state === false ? "✗" : "—"}</span>`;
+    const sub = result.uuid ? `${domain}/${result.uuid}/sub` : "";
+    $("result").innerHTML = `<div class="result-title">部署完成</div><div class="result-grid">` +
+      row("项目", esc(result.projectName)) +
+      row("访问地址", `<a href="${esc(domain)}" target="_blank" rel="noreferrer">${esc(domain)}</a>`, domain) +
+      (result.uuid
+        ? row("UUID", esc(result.uuid), result.uuid) + row("订阅地址", esc(sub), sub)
+        : row("UUID", "保留原值")) +
+      row("存储", esc(result.kv?.title || "保留原绑定")) +
+      `<span class="result-label">验证</span><span class="result-value"><span class="badges">${badge("项目", !!result.verification?.project)}${badge("存储", !!result.verification?.kvBinding)}${badge("域名", result.verification?.domain ? true : null)}</span></span>` +
+      `</div>`;
     $("result").hidden = false;
   } catch (error) {
     log(`部署失败：${error.message}`);
@@ -164,6 +174,18 @@ $("clearTokenBtn").addEventListener("click", () => {
   log("已清除保存的 Token");
 });
 initSavedToken();
+$("result").addEventListener("click", async e => {
+  const btn = e.target.closest(".copy-btn");
+  if (!btn) return;
+  try { await navigator.clipboard.writeText(btn.dataset.copy); }
+  catch {
+    const ta = document.createElement("textarea");
+    ta.value = btn.dataset.copy; document.body.appendChild(ta);
+    ta.select(); document.execCommand("copy"); ta.remove();
+  }
+  btn.textContent = "已复制";
+  setTimeout(() => { btn.textContent = "复制"; }, 1200);
+});
 $("loadBtn").addEventListener("click", loadAccounts);
 $("resourceBtn").addEventListener("click", () => refreshResources().catch(e => log(`失败：${e.message}`)));
 $("generateName").addEventListener("click", () => generateName().catch(e => log(`失败：${e.message}`)));
