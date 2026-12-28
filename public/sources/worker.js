@@ -1968,13 +1968,15 @@ function sourceQuota(url) {
   const cls = sourceQuality(url).cls;
   // Round 4: csv/fallback cut (dragged validity to 27.5%),
   // quality classes widened, random-region stays 50/source.
-  return { csv: 400, random: 50, region: 400, multi: 600, fresh: 400,
-           carrier: 400, fallback: 150, ipdb: 50, other: 400 }[cls] ?? 400;
+  return { csv: 220, random: 50, region: 400, multi: 600, fresh: 400,
+           carrier: 400, fallback: 80, ipdb: 50, other: 400 }[cls] ?? 400;
 }
 // Class caps when assembling from the KV pool (items carry
 // srcCls, per-source origin is lost after dedup).
-const POOL_CLASS_CAPS = { csv: 400, random: 150, region: 1800, fresh: 1800,
-  multi: 900, carrier: 1800, fallback: 150, ipdb: 50, other: 600 };
+// Round 5: csv/fallback/random cut further to make room for
+// quality-IP multi-port expansion (below).
+const POOL_CLASS_CAPS = { csv: 220, random: 100, region: 1800, fresh: 1800,
+  multi: 900, carrier: 1800, fallback: 80, ipdb: 50, other: 600 };
 // Unverified nodes from these classes still ship (behind
 // verified): high-frequency/carrier/region sources are fresh
 // enough that dropping them starved the total (692, round 1).
@@ -3586,6 +3588,38 @@ async function buildCfboxSubscription(cfg, ctx) {
       if (r[0].status === "fulfilled") merge(r[0].value, sourceQuota(cfg.cfipUrl));
     }
   }
+  // Round 5 quality-IP multi-port expansion: marginal nodes
+  // pass ~25%, so adding volume cannot reach CFBox 48%.
+  // A proven quality IP (region/carrier/fresh source) on a
+  // second TLS port inherits that IP's pass probability, so
+  // total and valid count scale together. 443 always
+  // included; near-region quality IPs get a third port
+  // (2053) so <100ms count scales too. csv/fallback/
+  // official/random do not expand. Clones sit right after
+  // their original; dedup key ip:port already supports it.
+  if (cfg.preferredMode === "aggregate" && cfg.includePreferredIp) {
+    const EXPAND_CLS = new Set(["region", "carrier", "fresh"]);
+    const expanded = [];
+    for (const it of items) {
+      expanded.push(it);
+      if (!EXPAND_CLS.has(it.srcCls || "")) continue;
+      if (!/^\d+\.\d+\.\d+\.\d+$/.test(String(it.ip || ""))) continue;
+      if (isDeniedPreferred(it)) continue;
+      // All quality IPs expand to 3 ports; the 1950 ceiling
+      // then trims far/low tail, so the shipped set is
+      // mostly quality segment (near-region first in order).
+      const want = [443, 8443, 2053];
+      for (const p of want) {
+        if (p === Number(it.port)) continue;
+        const k = it.ip + ":" + p;
+        if (seen.has(k)) continue;
+        seen.add(k);
+        expanded.push({ ...it, port: p, verified: false,
+          probeMs: undefined, _expanded: 1 });
+      }
+    }
+    items.length = 0; items.push(...expanded);
+  }
   const custom = cfg.includeCustom
     ? parseIpList(cfg.customIps, true)
         .filter((it) => CF_HTTPS_PORTS.has(Number(it.port)))
@@ -3600,9 +3634,15 @@ async function buildCfboxSubscription(cfg, ctx) {
   pushItem({ ip: nodeDomain(c), port: 443, remark: "native", version: "domain" });
   for (const it of custom) pushItem(it);
   for (const it of items) pushItem(it);
-  // Round 4 total guard: quality cuts (csv 400/fallback 150)
-  // must not drop total under CFBox; official anycast fill
-  // (honest 官方随机 names, no faked region) tops up to 1850.
+  // Round 5 total ceiling: expansion can overshoot; pool
+  // order is quality-first, so trimming the tail cuts far /
+  // low classes, not the expanded quality segment.
+  if (poolItems && !Number.isFinite(cap) && ordered.length > 1950)
+    ordered.length = 1950;
+  // Round 4 total guard: quality cuts must not drop total
+  // under CFBox; official anycast fill (honest 官方随机
+  // names, no faked region) tops up to 1850. Expansion
+  // normally covers this, so official fill shrinks to ~0.
   const FILL_TARGET = 1850;
   const fillNeed = Number.isFinite(cap) ? cap - ordered.length
     : (ordered.length > 1
