@@ -188,7 +188,7 @@ async function deploy(data, request, env) {
   }
 
   const url = type === "pages" ? `https://${name}.pages.dev` : await enableWorkersDev(token, accountId, name, log);
-  const verification = await verifyDeployment(token, accountId, type, name, domain, log);
+  const verification = await verifyDeployment(token, accountId, type, name, domain, url, log);
   log("部署完成，请保存 UUID 与管理口令，不要公开。");
   return { projectName: name, deployType: type, uuid: uuid || null, kv, url, customDomain: domainResult?.name || domain || null, verification, logs };
 }
@@ -392,26 +392,67 @@ async function enableWorkersDev(token, accountId, name, log) {
   return url;
 }
 
-async function verifyDeployment(token, accountId, type, name, domain, log) {
-  const result = { project: false, kvBinding: false, domain: domain ? false : null };
-  if (type === "worker") {
-    const settings = await cf(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/settings`);
-    result.project = !!settings;
-    result.kvBinding = (settings.bindings || []).some(x => x.name === "KV" && x.type === "kv_namespace");
-  } else {
-    const project = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}`);
-    result.project = !!project;
-    result.kvBinding = !!project.deployment_configs?.production?.kv_namespaces?.KV;
-    if (domain) {
-      const domains = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/domains`).catch(() => []);
-      result.domain = domains.some(x => x.name === domain);
+async function verifyDeployment(token, accountId, type, name, domain, url, log) {
+  const result = { project: false, kvBinding: false, domain: false, domainStatus: "pending", domainReason: "" };
+  let bindingStatus = "";
+  try {
+    const namespaces = await cf(token, `/accounts/${accountId}/storage/kv/namespaces?per_page=100`).catch(() => []);
+    const nsIds = new Set((Array.isArray(namespaces) ? namespaces : []).map(x => x.id));
+    if (type === "worker") {
+      const settings = await cf(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/settings`);
+      result.project = !!settings;
+      const binding = (settings.bindings || []).find(x => x.name === "KV" && x.type === "kv_namespace");
+      result.kvBinding = !!binding && nsIds.has(binding.namespace_id);
+      if (domain) {
+        const domains = await cf(token, `/accounts/${accountId}/workers/domains?hostname=${encodeURIComponent(domain)}`).catch(() => []);
+        const found = Array.isArray(domains) ? domains.find(x => x.hostname === domain && x.service === name) : null;
+        bindingStatus = found ? (found.enabled === false ? "域名绑定已禁用" : "域名绑定已提交") : "未查到域名绑定";
+      }
+    } else {
+      const project = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}`);
+      result.project = !!project;
+      const kvId = project.deployment_configs?.production?.kv_namespaces?.KV?.namespace_id;
+      result.kvBinding = !!kvId && nsIds.has(kvId);
+      if (domain) {
+        const domains = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/domains`).catch(() => []);
+        const found = (Array.isArray(domains) ? domains : []).find(x => x.name === domain);
+        if (!found) bindingStatus = "未查到域名绑定";
+        else if (found.status && found.status !== "active") bindingStatus = `域名状态 ${found.status}（证书/DNS 传播中）`;
+        else bindingStatus = "域名绑定已生效";
+      }
     }
+  } catch (error) {
+    result.domainReason = `项目查询失败：${error.message}`;
   }
-  if (type === "worker" && domain) {
-    const domains = await cf(token, `/accounts/${accountId}/workers/domains?hostname=${encodeURIComponent(domain)}`).catch(() => []);
-    result.domain = Array.isArray(domains) && domains.some(x => x.hostname === domain && x.service === name);
+
+  // Real reachability check: the badge only turns ✓ when the
+  // deployed hostname actually serves HTTPS 200. Binding records
+  // existing in the API does not mean DNS/cert/routing is live.
+  const target = domain ? `https://${domain}/` : url;
+  let lastReason = bindingStatus || "等待域名生效";
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    try {
+      const response = await fetch(target, {
+        redirect: "follow",
+        headers: { "user-agent": "CFPulse-Deployer-Verify/1.0", "cache-control": "no-cache" },
+        cf: { cacheTtl: 0, cacheEverything: false },
+        signal: AbortSignal.timeout(5000)
+      });
+      await response.body?.cancel().catch(() => {});
+      if (response.status === 200) {
+        result.domain = true;
+        result.domainStatus = "ready";
+        result.domainReason = "";
+        break;
+      }
+      lastReason = `HTTPS 返回 ${response.status}${bindingStatus ? `；${bindingStatus}` : ""}`;
+    } catch (error) {
+      lastReason = `HTTPS 未通（${error.name === "TimeoutError" ? "超时" : "连接失败"}）${bindingStatus ? `；${bindingStatus}` : ""}`;
+    }
+    if (attempt < 5) await new Promise(r => setTimeout(r, 3000));
   }
-  log(`验证：项目 ${result.project ? "✓" : "✗"}，存储 ${result.kvBinding ? "✓" : "✗"}，域名 ${result.domain ? "✓" : "—"}`);
+  if (!result.domain) result.domainReason = lastReason;
+  log(`验证：项目 ${result.project ? "✓" : "✗"}，存储 ${result.kvBinding ? "✓" : "✗"}，域名 ${result.domain ? "✓（HTTPS 200）" : `未就绪（${result.domainReason}）`}`);
   return result;
 }
 

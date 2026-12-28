@@ -126,3 +126,4 @@ button:focus-visible,a:focus-visible,.remember-token input:focus-visible{outline
   label .row button{padding:0 14px}
   .perm-row{align-items:center}
 }
+.badge.warn{color:#fcd34d;border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.10)}

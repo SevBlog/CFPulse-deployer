@@ -145,7 +145,7 @@ async function deploy() {
     const domain = result.customDomain ? `https://${result.customDomain}` : result.url;
     const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
     const row = (label, value, copy) => `<span class="result-label">${label}</span><span class="result-value"><span class="val">${value}</span>${copy ? `<button type="button" class="copy-btn" data-copy="${esc(copy)}">复制</button>` : ""}</span>`;
-    const badge = (label, state) => `<span class="badge ${state === true ? "ok" : state === false ? "bad" : "na"}">${label} ${state === true ? "✓" : state === false ? "✗" : "—"}</span>`;
+    const badge = (label, state) => `<span class="badge ${state === true ? "ok" : state === "pending" ? "warn" : state === false ? "bad" : "na"}">${label} ${state === true ? "✓" : state === "pending" ? "传播中" : state === false ? "✗" : "—"}</span>`;
     const sub = result.uuid ? `${domain}/${result.uuid}/sub` : "";
     $("result").innerHTML = `<div class="result-title">部署完成</div><div class="result-grid">` +
       row("项目", esc(result.projectName)) +
@@ -154,7 +154,8 @@ async function deploy() {
         ? row("UUID", esc(result.uuid), result.uuid) + row("订阅地址", esc(sub), sub)
         : row("UUID", "保留原值")) +
       row("存储", esc(result.kv?.title || "保留原绑定")) +
-      `<span class="result-label">验证</span><span class="result-value"><span class="badges">${badge("项目", !!result.verification?.project)}${badge("存储", !!result.verification?.kvBinding)}${badge("域名", result.verification?.domain ? true : null)}</span></span>` +
+      `<span class="result-label">验证</span><span class="result-value"><span class="badges">${badge("项目", !!result.verification?.project)}${badge("存储", !!result.verification?.kvBinding)}${badge("域名", result.verification?.domain ? true : "pending")}</span></span>` +
+      (result.verification?.domain ? "" : row("域名状态", esc(`未就绪：${result.verification?.domainReason || "传播中"}，稍后刷新访问地址确认`))) +
       `</div>`;
     $("result").hidden = false;
   } catch (error) {
