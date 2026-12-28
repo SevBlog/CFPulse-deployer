@@ -6518,7 +6518,7 @@ function syncAdminSec(){
   if(!window.cfg||!cfg.kvBound&&cfg.adminStrict===undefined)return;
   if(!admDirty)admChk.checked=!!cfg.adminStrict;admSegPaint();
   admNote.textContent=(cfg.hasAdminPass?"已设置独立管理口令。":"尚未设置独立管理口令。")
-    +(cfg.adminStrict?"当前严格模式：只口令入口，首页输口令进 /admin。":"当前非严格模式：UUID 入口与口令入口都能进。");
+    +(cfg.adminStrict?"当前严格模式：只有独立管理口令能进，首页输口令进 /admin。":"当前非严格模式：只有 UUID 入口能进。");
 }
 // A-batch: no 800ms poll (it rolled back the strict tick before
 // the user could submit). Sync on load + after a successful save.
@@ -7716,7 +7716,7 @@ export default {
         pathNorm.toLowerCase().startsWith("/" + cfg.uuid + "/api/")))
       return jsonResp({ error: "KV 读取失败，管理入口暂关闭" }, 503);
     if (pathNorm === "/admin" || pathNorm.startsWith("/admin/")) {
-      if (!hasAdminPass(cfg))
+      if (!adminStrictOn(cfg))
         return new Response("Not Found", { status: 404,
           headers: { "cache-control": "no-store" } });
       if (request.headers.get("x-admin-key")) {
@@ -8046,7 +8046,7 @@ export default {
         given = String(body.passcode || body.uuid || "").trim();
       } catch (err) {}
       // Independent admin passcode first: session cookie + /admin.
-      if (await checkAdminPass(cfg, given)) {
+      if (adminStrictOn(cfg) && await checkAdminPass(cfg, given)) {
         const token = await makeAdminSession(cfg);
         return new Response(JSON.stringify({ ok: true, redirect: "/admin" }), {
           status: 200,
