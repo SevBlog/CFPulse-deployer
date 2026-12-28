@@ -6400,7 +6400,7 @@ var sty=document.createElement("style");sty.textContent=".sticky-save{position:s
 "#outboundCard .ob-col>.ob-group:last-child .ob-chks,#outboundCard .ob-sign-wrap .ob-chks{min-height:30px}"+
 "#outboundCard .ob-chks label.chk{display:flex;align-items:center;gap:7px;height:30px;line-height:30px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
 "#outboundCard .ob-chks input[type=checkbox]{width:16px;height:16px;flex:0 0 16px;margin:0}"+
-"#outboundCard .ob-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;flex:1;align-content:start}"+"#outboundCard .ob-fields label:has(>#socks5ForceDomains),#outboundCard .ob-fields label:has(>#local204Hosts),#outboundCard .ob-fields label:has(>#httpConnectProxy){grid-column:1/-1}"+
+"#outboundCard .ob-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;flex:1;align-content:start}"+"#outboundCard .ob-fields label:has(#socks5ForceDomains),#outboundCard .ob-fields label:has(#local204Hosts),#outboundCard .ob-fields label:has(#httpConnectProxy){grid-column:1/-1}"+
 "#outboundCard .ob-field{min-width:0}#outboundCard .ob-field.wide{grid-column:1/-1}"+
 "#outboundCard .ob-field label{display:block;height:18px;line-height:18px;margin:0 0 4px;font-size:12.5px;color:#93a7c4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"+
 "#outboundCard .ob-field input,#outboundCard .ob-field textarea{width:100%;height:38px;max-width:100%;box-sizing:border-box;margin:0}"+
