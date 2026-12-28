@@ -1066,7 +1066,7 @@ async function loadConfigInner(env, url, opts, gen) {
           // v3: preferred pool was too small and random global picks
           // buried near-region nodes. Raise the cap and merge in the
           // expanded default sources; panel save (v3) ends migration.
-          cfg.cfipCount = Math.max(cfg.cfipCount || 0, 299);
+          if (saved.cfipCount != null) cfg.cfipCount = Math.max(cfg.cfipCount || 0, 299); // absent/null = fresh unlimited default, never migrate to a cap (2026-12-28 panelMode-only config -> 999 bug)
           const have = new Set(String(cfg.preferredSources || "").split(/\r?\n/).map((x) => x.trim()));
           const extra = DEFAULT_PREFERRED_SOURCES.split("\n")
             .filter((x) => x.trim() && !x.startsWith("#") && !have.has(x.trim()));
@@ -1120,7 +1120,7 @@ async function loadConfigInner(env, url, opts, gen) {
           // updating through dead nodes / a reset-prone direct
           // path timed out and never received the fixed nodes.
           // Cap once at 299; panel save (v11) respects later edits.
-          if (cfg.cfipCount > 299) cfg.cfipCount = 299;
+          if (saved.cfipCount != null && cfg.cfipCount > 299) cfg.cfipCount = 299;
         }
         if ((parseInt(saved.defaultsVersion, 10) || 0) < 12) {
           // v12 reference alignment preset (2026-12-24): fill only
@@ -1150,7 +1150,7 @@ async function loadConfigInner(env, url, opts, gen) {
           // lists on a second host / duplicate of cfipUrl);
           // user-added sources are untouched. Panel save (v14)
           // then respects later edits.
-          if (cfg.cfipCount > 160) cfg.cfipCount = 160;
+          if (saved.cfipCount != null && cfg.cfipCount > 160) cfg.cfipCount = 160;
           const mirrors = new Set([
             "https://bestcf.tools12345.com/tiancheng/hk.txt",
             "https://bestcf.tools12345.com/tiancheng/jp.txt",
@@ -1175,13 +1175,13 @@ async function loadConfigInner(env, url, opts, gen) {
           // the exact v14 cap/default value 160 -> 800; a smaller
           // saved value was a deliberate slim choice and is kept.
           // Panel save (v15) then respects later edits, incl. 160.
-          if (cfg.cfipCount === 160) cfg.cfipCount = 800;
+          if (saved.cfipCount != null && cfg.cfipCount === 160) cfg.cfipCount = 800;
         }
         if ((parseInt(saved.defaultsVersion, 10) || 0) < 16) {
           // v16 default 999 (Lain 2026-12-24): raise only the
           // previous default 800; deliberate smaller values kept.
           // Panel save (v16) then respects later edits, incl. 800.
-          if (cfg.cfipCount === 800) cfg.cfipCount = 999;
+          if (saved.cfipCount != null && cfg.cfipCount === 800) cfg.cfipCount = 999;
         }
         if ((parseInt(saved.defaultsVersion, 10) || 0) < 19) {
           // v19 carrier-measured sources (2026-12-24): merge the
@@ -7266,6 +7266,9 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
     try { saved = await kv.get(CONFIG_KEY, "json"); }
     catch (e) { return jsonResp({ error: "KV 读取失败，未保存（防覆盖整份配置）" }, 502); }
     if (!saved || typeof saved !== "object") saved = {};
+    if (saved.defaultsVersion == null &&
+        Object.keys(saved).every((k) => k === "customIps"))
+      saved.defaultsVersion = 22; // fresh partial config, not legacy
     saved.customIps = customIps;
     // Do NOT bump defaultsVersion here: AE only appends custom IPs,
     // it must not whitewash an old config past the one-time
@@ -7427,6 +7430,13 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
     try { prev = await kv.get(CONFIG_KEY, "json"); }
     catch (e) { return jsonResp({ error: "KV 读取失败，未保存模式" }, 502); }
     if (!prev || typeof prev !== "object") prev = {};
+    // Fresh instance: a panelMode-only config must not look like a
+    // pre-v2 legacy config to load-time migrations (it forced the
+    // 999 cap, 2026-12-28). Old configs with real fields keep
+    // their version so one-time migrations still apply.
+    if (prev.defaultsVersion == null &&
+        Object.keys(prev).every((k) => k === "panelMode"))
+      prev.defaultsVersion = 22;
     prev.panelMode = mode;
     await kv.put(CONFIG_KEY, JSON.stringify(prev));
     cfgGeneration++; cfgCache = { key: "", cfg: null, expiresAt: 0 };
