@@ -135,6 +135,7 @@ async function deploy() {
   if (zoneMissing.length && $("zone").value)
     log(`缺域名权限（${zoneMissing.join("、")}），绑定可能失败；不绑域名可正常部署。`);
   busy(true);
+  domainCheck.seq++; domainCheck.polling = false; domainCheck.result = null;
   $("result").hidden = true;
   try {
     if (!$("projectName").value) await generateName();
@@ -155,7 +156,7 @@ async function deploy() {
         : row("UUID", "保留原值")) +
       row("存储", esc(result.kv?.title || "保留原绑定")) +
       `<span class="result-label">验证</span><span class="result-value"><span class="badges">${badge("项目", !!result.verification?.project)}${badge("存储", !!result.verification?.kvBinding)}${badge("域名", result.verification?.domain ? true : "pending", "domainBadge")}</span></span>` +
-      (result.verification?.domain ? "" : `<span class="result-label">域名状态</span><span class="result-value"><span class="val" id="domainStatusText">${esc(`传播中：${result.verification?.domainReason || "等待生效"}`)}</span></span>`) +
+      (result.verification?.domain ? "" : `<span class="result-label">域名状态</span><span class="result-value"><span class="val" id="domainStatusText">${esc(`传播中：${result.verification?.domainReason || "等待生效"}`)}</span><button type="button" class="copy-btn" id="domainRecheckBtn">重新检查</button></span>`) +
       `</div>`;
     $("result").hidden = false;
     if (!result.verification?.domain) pollDomain(result);
@@ -183,9 +184,53 @@ async function browserDomainReady(host) {
   } catch { return false; }
 }
 
+// Domain verification state: the result box keeps a
+// 「重新检查」button while the domain is not ready. During
+// propagation it runs one immediate check; after a timeout it
+// reruns a full verification round (Workers quick / Pages
+// 3-minute poll) so the user is never stuck not knowing the
+// current state. A sequence counter cancels stale poll loops
+// when a manual check succeeds or a new round starts.
+let domainCheck = { result: null, polling: false, seq: 0 };
+
+function domainHost(result) {
+  return result?.customDomain || (() => { try { return new URL(result.url).hostname; } catch { return ""; } })();
+}
+function setRecheckBtn(text, disabled, hidden) {
+  const btn = $("domainRecheckBtn");
+  if (!btn) return;
+  btn.textContent = text;
+  btn.disabled = !!disabled;
+  btn.hidden = !!hidden;
+}
+function markDomainReady(via) {
+  domainCheck.polling = false;
+  domainCheck.seq++; // cancel any running poll loop
+  const badge = $("domainBadge");
+  if (badge) { badge.className = "badge ok"; badge.textContent = "域名 ✓"; }
+  const text = $("domainStatusText");
+  if (text) text.textContent = `已生效（${via}）`;
+  setRecheckBtn("重新检查", false, true);
+  log(`域名已生效（${via}）`);
+}
+async function checkDomainOnce(host) {
+  // Browser-direct and backend checks race; either succeeding
+  // means the domain is live.
+  const [browserOk, backend] = await Promise.all([
+    browserDomainReady(host),
+    api("/api/domain-status", { ...payload(), domain: host }).catch(() => null)
+  ]);
+  if (browserOk) return { ready: true, via: "浏览器直连已通" };
+  if (backend?.ready) return { ready: true, via: "HTTPS 已通" };
+  return { ready: false, reason: backend?.reason || "等待生效" };
+}
+
 async function pollDomain(result) {
-  const host = result.customDomain || (() => { try { return new URL(result.url).hostname; } catch { return ""; } })();
+  const host = domainHost(result);
   if (!host) return;
+  domainCheck.result = result;
+  const seq = ++domainCheck.seq;
+  domainCheck.polling = true;
   const isPages = result.deployType === "pages";
   // Workers custom domains resolve almost immediately: quick
   // health check only (a few retries over ~15s), no long poll
@@ -194,28 +239,49 @@ async function pollDomain(result) {
   // strictly until /healthz really returns 200.
   const deadline = Date.now() + (isPages ? 180000 : 15000);
   if (isPages) log("Pages 自定义域名生效预计 2-3 分钟，正在等待验证…");
-  const badgeEl = () => $("domainBadge");
-  const textEl = () => $("domainStatusText");
-  const markReady = via => {
-    if (badgeEl()) { badgeEl().className = "badge ok"; badgeEl().textContent = "域名 ✓"; }
-    if (textEl()) textEl().textContent = `已生效（${via}）`;
-    log(`域名已生效（${via}）`);
-  };
+  const badge = $("domainBadge");
+  if (badge) { badge.className = "badge warn"; badge.textContent = "域名 传播中…"; }
+  setRecheckBtn("重新检查", false, false);
   while (Date.now() < deadline) {
-    // Browser-direct and backend checks race each round;
-    // either succeeding means the domain is live.
-    const [browserOk, backend] = await Promise.all([
-      browserDomainReady(host),
-      api("/api/domain-status", { ...payload(), domain: host }).catch(() => null)
-    ]);
-    if (browserOk) { markReady("浏览器直连已通"); return; }
-    if (backend?.ready) { markReady("HTTPS 已通"); return; }
-    if (textEl()) textEl().textContent = `传播中：${backend?.reason || "等待生效"}${isPages ? "，预计 2-3 分钟" : ""}`;
+    const check = await checkDomainOnce(host);
+    if (seq !== domainCheck.seq) return; // superseded / already ready
+    if (check.ready) { markDomainReady(check.via); return; }
+    const text = $("domainStatusText");
+    if (text) text.textContent = `传播中：${check.reason}${isPages ? "，预计 2-3 分钟" : ""}`;
     await new Promise(r => setTimeout(r, isPages ? 10000 : 3000));
+    if (seq !== domainCheck.seq) return;
   }
-  if (badgeEl()) { badgeEl().className = "badge bad"; badgeEl().textContent = "域名 未就绪"; }
-  if (textEl()) textEl().textContent = "未就绪：等待超时，请稍后刷新访问地址，或检查域名绑定与 DNS";
-  log("域名等待超时，未就绪");
+  if (seq !== domainCheck.seq) return;
+  domainCheck.polling = false;
+  if (badge) { badge.className = "badge bad"; badge.textContent = "域名 未就绪"; }
+  const text = $("domainStatusText");
+  if (text) text.textContent = "未就绪：等待超时，可点重新检查，或检查域名绑定与 DNS";
+  setRecheckBtn("重新检查", false, false);
+  log("域名等待超时，未就绪（可重新检查）");
+}
+
+async function recheckDomain() {
+  const result = domainCheck.result;
+  const host = domainHost(result);
+  if (!result || !host) return;
+  if (domainCheck.polling) {
+    // Propagation in progress: one immediate manual check
+    // without disturbing the running poll round.
+    setRecheckBtn("检查中…", true, false);
+    log("手动检查域名状态…");
+    const check = await checkDomainOnce(host);
+    if (check.ready) { markDomainReady(check.via); return; }
+    const text = $("domainStatusText");
+    if (text) text.textContent = `传播中：${check.reason}${result.deployType === "pages" ? "，预计 2-3 分钟" : ""}`;
+    setRecheckBtn("重新检查", false, false);
+    log(`域名仍在传播中：${check.reason}`);
+    return;
+  }
+  // Timed out (or idle): rerun a full verification round.
+  log("重新检查域名状态…");
+  const text = $("domainStatusText");
+  if (text) text.textContent = "传播中：正在重新检查…";
+  pollDomain(result);
 }
 $("apiToken").addEventListener("input", persistToken);
 $("rememberToken").addEventListener("change", () => {
@@ -231,6 +297,7 @@ $("clearTokenBtn").addEventListener("click", () => {
 });
 initSavedToken();
 $("result").addEventListener("click", async e => {
+  if (e.target.closest("#domainRecheckBtn")) { recheckDomain(); return; }
   const btn = e.target.closest(".copy-btn");
   if (!btn) return;
   try { await navigator.clipboard.writeText(btn.dataset.copy); }
