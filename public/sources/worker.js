@@ -6640,8 +6640,8 @@ seamStyle.textContent=
 "@keyframes seamGlowOpen{0%,18%{transform:translateX(-50%) scaleX(.02);opacity:0}45%{opacity:1}100%{transform:translateX(-50%) scaleX(1);opacity:0}}"+
 "@keyframes seamCoreClose{0%{transform:translateX(-50%) scaleY(1) scaleX(3);opacity:0}35%{opacity:1}100%{transform:translateX(-50%) scaleY(0);opacity:0}}"+
 "@keyframes seamGlowClose{0%{transform:translateX(-50%) scaleX(1);opacity:0}40%{opacity:.9}100%{transform:translateX(-50%) scaleX(.02);opacity:0}}"+
-"body.mode-anim-adv .adv,body.mode-anim-adv .advonly,body.mode-anim-adv .hud-nav.adv-nav{animation:seamReveal .55s cubic-bezier(.2,.8,.2,1) both}"+
-"@keyframes seamReveal{from{opacity:0;transform:translateX(14px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}"+
+"body.mode-anim-adv .adv,body.mode-anim-adv .advonly,body.mode-anim-adv .hud-nav.adv-nav{animation:advIn .8s both}"+
+"#modeSeam{display:none!important}"+
 "body.mode-anim-std .adv,body.mode-anim-std .advonly,body.mode-anim-std .hud-nav.adv-nav{animation:seamConceal .2s ease-in both}"+
 "@keyframes seamConceal{to{opacity:0;transform:translateX(10px);filter:blur(2px)}}"+
 "@media(prefers-reduced-motion:reduce){#modeSeam{display:none}body.mode-anim-adv .adv,body.mode-anim-adv .advonly,body.mode-anim-std .adv,body.mode-anim-std .advonly{animation:none}}";
@@ -6669,14 +6669,14 @@ if(typeof origToggleMode==="function"){
       origToggleMode();
       var i=0;
       document.querySelectorAll(".adv,.advonly").forEach(function(el){
-        if(el.offsetParent!==null&&i<8){el.style.animationDelay=(i*45)+"ms";i++;}
+        if(el.offsetParent!==null&&i<8){el.style.animationDelay=(i*60)+"ms";i++;}
       });
       document.body.classList.add("mode-anim-adv");
       seam.classList.add("open");
       setTimeout(function(){
         document.querySelectorAll(".adv,.advonly").forEach(function(el){el.style.animationDelay="";});
         finish();
-      },660);
+      },1500);
     }else{
       document.body.classList.add("mode-anim-std");
       seam.classList.add("close");
