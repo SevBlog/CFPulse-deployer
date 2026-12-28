@@ -125,6 +125,17 @@ const BUILTIN_PREFERRED_DOMAINS = [
   "777.ai7777777.xyz#优选域名 777.ai7777777.xyz",
 ];
 
+// High-frequency quality sources (2026-12-28 quality round 2,
+// Lain supplied via bestcf nav): half-hourly/hourly monitored
+// lists, fresher than static aggregations.
+const HIGH_FREQ_SOURCES = [
+  "https://bestcf.pages.dev/vps789/top100.txt",
+  "https://bestcf.pages.dev/zhixuanwang/ipv4-onlyip.txt",
+  "https://raw.githubusercontent.com/ymyuuu/IPDB/refs/heads/main/BestCF/bestcfv4.txt",
+  "https://raw.githubusercontent.com/meishero/cf-bestip/refs/heads/main/best_ip_dianxin.txt",
+  "https://raw.githubusercontent.com/meishero/cf-bestip/refs/heads/main/best_ip_yidong.txt",
+  "https://raw.githubusercontent.com/LancelotRar/best-cf-ips/refs/heads/main/best-cf-ip-scanned-top100.txt",
+];
 const CARRIER_MEASURED_SOURCES = [
   "https://bestcf.pages.dev/wetest/ipv4.txt",
   "https://bestcf.pages.dev/cfyes/ipv4.txt",
@@ -149,6 +160,8 @@ const DEFAULT_PREFERRED_SOURCES = [
   // "中国优选").
   "# 国内三网实测源（落地境外colo，按真实机房标记）",
   ...CARRIER_MEASURED_SOURCES,
+  "# 高频优质源（半小时/每小时监测更新）",
+  ...HIGH_FREQ_SOURCES,
   "# 港/日/新分地区源（天诚/S5公益，地区备注在源内）",
   "https://bestcf.pages.dev/tiancheng/hk.txt",
   "https://bestcf.pages.dev/tiancheng/jp.txt",
@@ -485,7 +498,7 @@ function getConfig(env, requestUrl) {
     qj: false,   // downgrade chain: direct -> SOCKS5 -> ProxyIP fallback
     dkby: true,  // TLS only: only generate TLS nodes (no 80/non-TLS ports)
     yxby: true,  // preferred on: off = native address only
-    defaultsVersion: 19, // v19 carrier-measured sources merge (2026-12-24); v17/v18 raceDial/upBatch forcing REMOVED (emergency rollback, saved false respected); EMERGENCY ROLLBACK 2026-12-24: raceDial/upBatch default OFF again (v17/v18 broke upstream); v16 default999 (Lain 2026-12-24); v15 quantity+interleave (cap800, no tier blocks); v14 sub slim (cap160, mirror sources trimmed, last-good pool); v13 random-region+preferred domains; v12 ECH223 preset; v11 sub cache+cap299; v2 native+ECH off; v3 299; v4 CFPulse; v5 HK/JP/SG; v6 hidden sub; v7 ae/rm/qj/dkby/yxby; v8 ALPN empty; v9/v10 ECH migration removed (ECH opt-in only, default off)
+    defaultsVersion: 20, // v20 high-freq sources merge (2026-12-28); v19 carrier-measured sources merge (2026-12-24); v17/v18 raceDial/upBatch forcing REMOVED (emergency rollback, saved false respected); EMERGENCY ROLLBACK 2026-12-24: raceDial/upBatch default OFF again (v17/v18 broke upstream); v16 default999 (Lain 2026-12-24); v15 quantity+interleave (cap800, no tier blocks); v14 sub slim (cap160, mirror sources trimmed, last-good pool); v13 random-region+preferred domains; v12 ECH223 preset; v11 sub cache+cap299; v2 native+ECH off; v3 299; v4 CFPulse; v5 HK/JP/SG; v6 hidden sub; v7 ae/rm/qj/dkby/yxby; v8 ALPN empty; v9/v10 ECH migration removed (ECH opt-in only, default off)
     echDomain: "cloudflare-ech.com",
     echDoh: normalizeDoh(env.CUSTOM_DNS || env.CUSTOMDNS || env.DOH_URL, UNIFIED_DOH_DEFAULT), // unified DoH mirror
     preferredMode: "aggregate", // aggregate | generator | random | off
@@ -1177,6 +1190,15 @@ async function loadConfigInner(env, url, opts, gen) {
             .split(/\r?\n/)
             .filter((x) => x.trim() !== "https://addressesapi.090227.xyz/CloudFlareYes")
             .join("\n");
+        }
+        if ((parseInt(saved.defaultsVersion, 10) || 0) < 20) {
+          // v20 high-frequency quality sources (2026-12-28):
+          // merge-only into saved configs so live KV configs pick
+          // them up; user removals after a v20 panel save stick.
+          const have = new Set(String(cfg.preferredSources || "").split(/\r?\n/).map((x) => x.trim()));
+          const extra = HIGH_FREQ_SOURCES.filter((x) => !have.has(x));
+          if (extra.length) cfg.preferredSources =
+            (cfg.preferredSources ? cfg.preferredSources + "\n" : "") + extra.join("\n");
         }
         // v17/v18 raceDial/upBatch forcing REMOVED (emergency rollback): saved false respected.
       }
@@ -1897,6 +1919,8 @@ async function cappedText(resp, cap) { return cappedTextStream(resp, cap); }
 function sourceQuality(url) {
   const u = String(url || "").toLowerCase();
   if (u.includes("addressescsv.csv")) return { q: -160, cls: "csv" };
+  if (/vps789|zhixuanwang|ymyuuu\/ipdb|meishero|lancelotrar/.test(u))
+    return { q: -150, cls: "fresh" };
   if (/\/(wetest|cfyes|vvhan|uouin)\/|cnchina\.txt|cloudflare_bestip\.txt/.test(u))
     return { q: -140, cls: "carrier" };
   if (/\/(tiancheng2?|s5gy|gslege)\//.test(u)) return { q: -120, cls: "region" };
@@ -1920,13 +1944,17 @@ function sourceQuality(url) {
 // capped at 100, random-region halved to 50 each.
 function sourceQuota(url) {
   const cls = sourceQuality(url).cls;
-  return { csv: 100, random: 50, region: 120, multi: 120,
+  return { csv: 100, random: 50, region: 120, multi: 120, fresh: 150,
            carrier: 180, fallback: 100, ipdb: 50, other: 150 }[cls] ?? 150;
 }
 // Class caps when assembling from the KV pool (items carry
 // srcCls, per-source origin is lost after dedup).
-const POOL_CLASS_CAPS = { csv: 100, random: 150, region: 900,
+const POOL_CLASS_CAPS = { csv: 100, random: 150, region: 900, fresh: 800,
   multi: 300, carrier: 900, fallback: 100, ipdb: 50, other: 300 };
+// Unverified nodes from these classes still ship (behind
+// verified): high-frequency/carrier/region sources are fresh
+// enough that dropping them starved the total (692, round 1).
+const KEEP_UNVERIFIED_CLS = new Set(["fresh", "carrier", "region"]);
 function itemSourceQuality(it) {
   if (Number.isFinite(it.srcQ)) return it.srcQ;
   if (Number.isFinite(it.latency) || Number.isFinite(it.speed)) return -160;
@@ -2651,8 +2679,8 @@ const POOL_VERDICTS_KEY = "pool-verdicts";
 const POOL_SNI_KEY = "pool-sni";
 const VERDICT_OK_MS = 3 * 86400 * 1000;   // re-probe proven relays after 3d
 const VERDICT_BAD_MS = 7 * 86400 * 1000;  // a fixed relay can re-enter after 7d
-const POOL_PROBE_BATCH = 240;
-const POOL_PROBE_CONCURRENCY = 30;
+const POOL_PROBE_BATCH = 480;
+const POOL_PROBE_CONCURRENCY = 40;
 let poolSniPersisted = "";
 
 function poolKvKey(key) {
@@ -2673,7 +2701,7 @@ function verdictFresh(entry, now) {
   const age = now - (entry[1] || 0);
   return entry[0] === "bad" ? age < VERDICT_BAD_MS
     : entry[0] === "ok" ? age < VERDICT_OK_MS
-    : entry[0] === "unknown" ? age < 6 * 3600 * 1000 : false;
+    : entry[0] === "unknown" ? age < 3 * 3600 * 1000 : false;
 }
 // Bad verdicts apply IP-wide (a fake relay is fake on every
 // port); ok verdicts are exact ip:port.
@@ -3475,7 +3503,8 @@ async function buildCfboxSubscription(cfg, ctx) {
     const classUsed = {};
     for (const it of sorted) {
       if (verifiedCount >= 300 && !it.verified &&
-          it.version !== "domain") continue;
+          it.version !== "domain" &&
+          !KEEP_UNVERIFIED_CLS.has(it.srcCls || "other")) continue;
       const cls = it.srcCls || "other";
       classUsed[cls] = (classUsed[cls] || 0) + 1;
       if (classUsed[cls] > (POOL_CLASS_CAPS[cls] ?? 300)) continue;
@@ -7160,7 +7189,7 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
       // migrations (AE/config-save guard the same way): keep the
       // stored version so load-time corrections still apply.
       merged.defaultsVersion = prev.defaultsVersion != null
-        ? prev.defaultsVersion : 19;
+        ? prev.defaultsVersion : 20;
       await kv.put(CONFIG_KEY, JSON.stringify(merged));
        cfgGeneration++; subBodyCache.clear();cfgCache = { key: "", cfg: null, expiresAt: 0 };
       Object.assign(cfg, merged);
@@ -7234,7 +7263,7 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
     if (prev.trojanPassword && !merged.trojanPassword)
       merged.trojanPassword = prev.trojanPassword;
     merged.defaultsVersion = prev.defaultsVersion != null
-      ? prev.defaultsVersion : 19;
+      ? prev.defaultsVersion : 20;
     await kv.put(CONFIG_KEY, JSON.stringify(merged));
     cfgGeneration++; subBodyCache.clear();
     cfgCache = { key: "", cfg: null, expiresAt: 0 };
@@ -7396,7 +7425,7 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
       return jsonResp({ error: "wsPath 不能位于 xhttpPath 前缀下" }, 400);
     merged.includeDomainNode = merged.includeNative;
     merged.includePreferred = merged.includePreferredIp;
-    merged.defaultsVersion = 19; // panel save ends one-time migrations
+    merged.defaultsVersion = 20; // panel save ends one-time migrations
     await kv.put(CONFIG_KEY, JSON.stringify(merged));
     sourceCache = { timestamp: 0, key: "", items: [], stats: [] };
      cfgGeneration++; subBodyCache.clear();cfgCache = { key: "", cfg: null, expiresAt: 0 };
