@@ -18,9 +18,6 @@
     </div>
     <h1>云端一键部署工具</h1>
     <p class="hero-sub">Workers / Pages 自动部署 · UUID · KV · Secret · Cron · 自定义域名</p>
-    <div class="hero-chips" aria-hidden="true">
-      <span>EDGE NETWORK</span><span>ZERO SERVER</span><span>ONE CLICK</span>
-    </div>
   </header>
 
   <section class="card">
@@ -37,13 +34,13 @@
       <span id="status" class="status">等待操作</span>
     </div>
     <div id="permList" class="perm-list" hidden></div>
-    <small>Token 仅保存在本机浏览器 localStorage，不上传服务器落盘；调用 Cloudflare API 时经后端转发。共用电脑请取消勾选并清除。权限：Workers Scripts Edit、Workers KV Storage Edit、Cloudflare Pages Edit、Workers Routes Edit、Zone DNS Edit、Account Settings Read、Zone Read。点「验证并加载账户」逐项检查。</small>
+    <small>Token 仅存本机浏览器，不上传落盘；调用 API 时经后端转发。共用电脑请取消勾选并清除。<br>所需权限：Workers Scripts / KV Storage / Pages / Routes / Zone DNS Edit，Account Settings / Zone Read。验证时逐项检查。</small>
   </section>
 
   <section class="card">
     <h2><span class="card-num">02</span>部署配置</h2>
     <div class="grid">
-    <label>Account<select id="account"><option value="">先加载账户</option></select></label>
+    <label>账户<select id="account"><option value="">先加载账户</option></select></label>
     <label>部署模式
       <select id="deployMode"><option value="create">新建</option><option value="update">更新已有项目</option></select>
     </label>
@@ -55,9 +52,9 @@
     </label>
     <label>UUID<input id="uuid" placeholder="新建留空自动生成；更新留空保留原值"></label>
     <label>ADMIN_SECRET<input id="adminSecret" type="password" placeholder="至少 8 位；更新留空保留原值"></label>
-    <label>KV<select id="kv"><option value="">自动创建 KV</option></select></label>
+    <label>KV 空间<select id="kv"><option value="">自动创建 KV</option></select></label>
     <label>KV 名称<input id="kvTitle" placeholder="留空使用项目名-kv"></label>
-    <label>自定义域名 Zone<select id="zone"><option value="">不绑定自定义域名</option></select></label>
+    <label>自定义域名（Zone）<select id="zone"><option value="">不绑定自定义域名</option></select></label>
     <label>最终自定义域名<input id="generatedDomain" readonly placeholder="项目名称.Zone"></label>
     </div>
   </section>

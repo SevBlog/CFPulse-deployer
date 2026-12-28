@@ -87,3 +87,31 @@ pre{white-space:pre-wrap;word-break:break-word;margin:0;background:#020812;borde
 .remember-token{flex-direction:row;align-items:center;gap:8px;cursor:pointer;color:#a5f3fc;font-size:13.5px}
 .remember-token input{width:16px;height:16px;accent-color:#0ea5e9;cursor:pointer}
 #clearTokenBtn{padding:6px 14px;font-size:12.5px}
+
+/* UI audit normalization 2026-12-28 */
+.hero{padding:22px;margin-bottom:16px}
+.card{margin:16px 0}
+.card>.row:first-of-type{margin-top:0}
+h2{margin-bottom:16px}
+input,select{height:44px;padding:0 12px;font-size:14.5px;line-height:1.4}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,#7dd3fc 50%),linear-gradient(135deg,#7dd3fc 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:34px}
+input[readonly]{color:#7dd3fc;background:rgba(8,47,73,.35);cursor:default}
+button{height:44px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+.primary{padding:0 30px}
+#clearTokenBtn{height:34px;padding:0 14px}
+.remember-token input{width:16px;height:16px;padding:0;margin:0;flex:none}
+.token-save-row{margin-top:10px;min-height:34px}
+.row{margin-top:14px}
+.status{flex:1;min-width:160px}
+.term-head{margin-top:16px}
+.result{margin:16px 0 0;line-height:1.8}
+.result:not([hidden])+.term-head{margin-top:16px}
+small{line-height:1.7}
+button:focus-visible,a:focus-visible,.remember-token input:focus-visible{outline:2px solid rgba(103,232,249,.85);outline-offset:2px}
+@media(max-width:720px){
+  .hero,.card{padding:18px 14px}
+  .status{flex-basis:100%;min-width:0}
+  .token-save-row{justify-content:space-between}
+  label .row button{padding:0 14px}
+  .perm-row{align-items:center}
+}
