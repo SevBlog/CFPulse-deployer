@@ -6493,11 +6493,19 @@ admSec.appendChild(admInp);
 var admCur=document.createElement("input");admCur.type="password";admCur.id="currentAdminPass";
 admCur.placeholder="当前管理口令（改口令/关严格时填）";admCur.autocomplete="current-password";
 admSec.appendChild(admCur);
-var admChkLab=document.createElement("label");admChkLab.className="chk";
-var admChk=document.createElement("input");admChk.type="checkbox";admChk.id="adminStrictToggle";
-admChkLab.appendChild(admChk);
-admChkLab.appendChild(document.createTextNode("严格模式（只口令入口，关闭 UUID 入口）"));
-admSec.appendChild(admChkLab);
+var admChk=document.createElement("input");admChk.type="checkbox";admChk.id="adminStrictToggle";admChk.style.display="none";
+admSec.appendChild(admChk);
+var admSeg=document.createElement("div");admSeg.className="row";admSeg.style.margin="8px 0";
+var admSegStd=document.createElement("button");admSegStd.type="button";admSegStd.className="ghost";admSegStd.textContent="非严格模式";
+var admSegStrict=document.createElement("button");admSegStrict.type="button";admSegStrict.className="ghost";admSegStrict.textContent="严格模式";
+admSeg.appendChild(admSegStd);admSeg.appendChild(admSegStrict);admSec.appendChild(admSeg);
+function admSegPaint(){var on=!!admChk.checked;
+  admSegStrict.style.cssText=on?"background:rgba(34,211,238,.35);color:#fff;box-shadow:0 0 16px rgba(34,211,238,.7)":"";
+  admSegStd.style.cssText=!on?"background:rgba(34,211,238,.35);color:#fff;box-shadow:0 0 16px rgba(34,211,238,.7)":"";}
+function admSegPick(strict){if(!!admChk.checked===strict)return;
+  admChk.checked=strict;admDirty=true;admSegPaint();admBtn.click();}
+admSegStd.addEventListener("click",function(){admSegPick(false);});
+admSegStrict.addEventListener("click",function(){admSegPick(true);});
 var admNote=document.createElement("p");admNote.className="note";admNote.id="adminPassNote";
 admNote.textContent="首页输口令进 /admin；开严格模式后旧 UUID 入口关闭，不会锁死。";
 admSec.appendChild(admNote);
@@ -6508,7 +6516,7 @@ var admDirty=false;
 admChk.addEventListener("change",function(){admDirty=true;});
 function syncAdminSec(){
   if(!window.cfg||!cfg.kvBound&&cfg.adminStrict===undefined)return;
-  if(!admDirty)admChk.checked=!!cfg.adminStrict;
+  if(!admDirty)admChk.checked=!!cfg.adminStrict;admSegPaint();
   admNote.textContent=(cfg.hasAdminPass?"已设置独立管理口令。":"尚未设置独立管理口令。")
     +(cfg.adminStrict?"当前严格模式：只口令入口，首页输口令进 /admin。":"当前非严格模式：UUID 入口与口令入口都能进。");
 }
