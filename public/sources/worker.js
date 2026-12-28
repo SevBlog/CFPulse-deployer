@@ -1944,13 +1944,13 @@ function sourceQuality(url) {
 // capped at 100, random-region halved to 50 each.
 function sourceQuota(url) {
   const cls = sourceQuality(url).cls;
-  return { csv: 100, random: 50, region: 120, multi: 120, fresh: 150,
-           carrier: 180, fallback: 100, ipdb: 50, other: 150 }[cls] ?? 150;
+  return { csv: 100, random: 50, region: 170, multi: 150, fresh: 220,
+           carrier: 260, fallback: 100, ipdb: 50, other: 150 }[cls] ?? 150;
 }
 // Class caps when assembling from the KV pool (items carry
 // srcCls, per-source origin is lost after dedup).
-const POOL_CLASS_CAPS = { csv: 100, random: 150, region: 900, fresh: 800,
-  multi: 300, carrier: 900, fallback: 100, ipdb: 50, other: 300 };
+const POOL_CLASS_CAPS = { csv: 100, random: 150, region: 1300, fresh: 1100,
+  multi: 400, carrier: 1300, fallback: 100, ipdb: 50, other: 300 };
 // Unverified nodes from these classes still ship (behind
 // verified): high-frequency/carrier/region sources are fresh
 // enough that dropping them starved the total (692, round 1).
@@ -2922,14 +2922,19 @@ async function cleanPreferredPool(cfg) {
   const counts = { probed: 0, ok: 0, bad: 0, unknown: 0, pruned: 0 };
   for (let i = 0; i < candidates.length; i += POOL_PROBE_CONCURRENCY) {
     const batch = candidates.slice(i, i + POOL_PROBE_CONCURRENCY);
-    const results = await Promise.all(batch.map((it) => probeRelayCert(it, sni)));
-    results.forEach((verdict, j) => {
+    const results = await Promise.all(batch.map(async (it) => {
+      const t0 = Date.now();
+      const verdict = await probeRelayCert(it, sni);
+      return [verdict, Date.now() - t0];
+    }));
+    results.forEach(([verdict, ms], j) => {
       counts.probed++;
       counts[verdict]++;
-      // Store unknown too (6h freshness): otherwise the same
+      // Store unknown too (3h freshness): otherwise the same
       // unresponsive relays are re-probed every cron round and
-      // rotation never reaches the rest of the pool.
-      verdicts[batch[j].ip + ":" + batch[j].port] = [verdict, Date.now()];
+      // rotation never reaches the rest of the pool. ms = probe
+      // latency, used to front low-latency verified nodes.
+      verdicts[batch[j].ip + ":" + batch[j].port] = [verdict, Date.now(), ms];
     });
   }
   // Prune + annotate the live pool, then persist both stores.
@@ -2937,9 +2942,13 @@ async function cleanPreferredPool(cfg) {
   const before = sourceCache.items.length;
   sourceCache.items = sourceCache.items.filter((it) =>
     !isDeniedPreferred(it) && !badIps.has(it.ip));
-  for (const it of sourceCache.items)
-    if (verdictFresh(verdicts[it.ip + ":" + it.port], Date.now()) &&
-        verdicts[it.ip + ":" + it.port][0] === "ok") it.verified = 1;
+  for (const it of sourceCache.items) {
+    const v = verdicts[it.ip + ":" + it.port];
+    if (verdictFresh(v, Date.now()) && v[0] === "ok") {
+      it.verified = 1;
+      if (Number.isFinite(v[2])) it.probeMs = v[2];
+    }
+  }
   counts.pruned = before - sourceCache.items.length;
   if (cfg._kv) {
     try {
@@ -3496,9 +3505,20 @@ async function buildCfboxSubscription(cfg, ctx) {
   }
   if (poolItems) {
     sourcesOk = uniqUrls.length;
+    const latOf = (it) => Number.isFinite(it.probeMs) ? it.probeMs
+      : Number.isFinite(it.latency) ? it.latency + 10000 : 99999;
+    // Near-region first (HK/JP/SG/TW): client <100ms nodes
+    // overwhelmingly land there (Lain three-super target).
+    const regionRank = (it) => {
+      const r = preferredRegion(it);
+      return { HK: 0, JP: 1, SG: 2, TW: 3, KR: 4 }[r] ?? 5;
+    };
     const sorted = poolItems.slice().sort((a, b) =>
       ((b.verified ? 1 : 0) - (a.verified ? 1 : 0)) ||
-      (itemSourceQuality(a) - itemSourceQuality(b)));
+      (regionRank(a) - regionRank(b)) ||
+      (a.verified && b.verified ? latOf(a) - latOf(b) : 0) ||
+      (itemSourceQuality(a) - itemSourceQuality(b)) ||
+      (latOf(a) - latOf(b)));
     const verifiedCount = sorted.filter((it) => it.verified).length;
     const classUsed = {};
     for (const it of sorted) {
