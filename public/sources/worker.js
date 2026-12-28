@@ -1913,13 +1913,27 @@ function sourceQuality(url) {
 // Stale KV pool items predate srcQ tagging: infer the obvious
 // classes from item features so weighting applies before the
 // next refresh rewrites the pool with explicit tags.
+// Per-source quotas (2026-12-28 quality combo, Lain: beat
+// CFBox 47% validity): one stale mega-source must not dilute
+// the pool. Carrier-measured sources keep the largest share;
+// addressescsv (static, ~34% of full pool, high dead ratio)
+// capped at 100, random-region halved to 50 each.
+function sourceQuota(url) {
+  const cls = sourceQuality(url).cls;
+  return { csv: 100, random: 50, region: 120, multi: 120,
+           carrier: 180, fallback: 100, ipdb: 50, other: 150 }[cls] ?? 150;
+}
+// Class caps when assembling from the KV pool (items carry
+// srcCls, per-source origin is lost after dedup).
+const POOL_CLASS_CAPS = { csv: 100, random: 150, region: 900,
+  multi: 300, carrier: 900, fallback: 100, ipdb: 50, other: 300 };
 function itemSourceQuality(it) {
   if (Number.isFinite(it.srcQ)) return it.srcQ;
   if (Number.isFinite(it.latency) || Number.isFinite(it.speed)) return -160;
   if (/移动|电信|联通/.test(String(it.remark || ""))) return -140;
   return 0;
 }
-async function fetchSource(url, userAgent) {
+async function fetchSource(url, userAgent, timeoutMs = 4000) {
   // No cf cacheTtl: it served stale CSV snapshots with far fewer
   // JP/HK/SG rows. ONE attempt with a hard 4s timeout: the old
   // retry-once + no-timeout form let a single slow source stall
@@ -1930,7 +1944,7 @@ async function fetchSource(url, userAgent) {
   // is simply skipped this round.
   const resp = await fetch(url, {
     headers: { "user-agent": userAgent || ("CFPulse/" + CFPULSE_VERSION) },
-    signal: AbortSignal.timeout(4000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!resp.ok) throw new Error("HTTP " + resp.status);
   const items = parseSourceText(await cappedText(resp, 2 * 1024 * 1024));
@@ -2637,8 +2651,8 @@ const POOL_VERDICTS_KEY = "pool-verdicts";
 const POOL_SNI_KEY = "pool-sni";
 const VERDICT_OK_MS = 3 * 86400 * 1000;   // re-probe proven relays after 3d
 const VERDICT_BAD_MS = 7 * 86400 * 1000;  // a fixed relay can re-enter after 7d
-const POOL_PROBE_BATCH = 90;
-const POOL_PROBE_CONCURRENCY = 15;
+const POOL_PROBE_BATCH = 240;
+const POOL_PROBE_CONCURRENCY = 30;
 let poolSniPersisted = "";
 
 function poolKvKey(key) {
@@ -2658,7 +2672,8 @@ function verdictFresh(entry, now) {
   if (!Array.isArray(entry)) return false;
   const age = now - (entry[1] || 0);
   return entry[0] === "bad" ? age < VERDICT_BAD_MS
-    : entry[0] === "ok" ? age < VERDICT_OK_MS : false;
+    : entry[0] === "ok" ? age < VERDICT_OK_MS
+    : entry[0] === "unknown" ? age < 6 * 3600 * 1000 : false;
 }
 // Bad verdicts apply IP-wide (a fake relay is fake on every
 // port); ok verdicts are exact ip:port.
@@ -2800,7 +2815,7 @@ function parseServerFlight(buf) {
   }
   return null;
 }
-async function probeRelayCert(it, sni, timeoutMs = 3000) {
+async function probeRelayCert(it, sni, timeoutMs = 2000) {
   let socket = null;
   try {
     socket = connect({ hostname: it.ip, port: it.port });
@@ -2870,7 +2885,7 @@ async function cleanPreferredPool(cfg) {
   if (!sni) return { probed: 0, ok: 0, bad: 0, unknown: 0, pruned: 0, skipped: "no-sni" };
   const verdicts = await loadPoolVerdicts(cfg);
   const now = Date.now();
-  const ranked = rankPreferred(pool, 999, cfg.rm);
+  const ranked = rankPreferred(pool, pool.length, cfg.rm);
   const candidates = ranked.filter((it) =>
     !isDeniedPreferred(it) && !isOfficialCfIp(it.ip) &&
     (it.version === "v4" || it.version === "domain") &&
@@ -2883,8 +2898,10 @@ async function cleanPreferredPool(cfg) {
     results.forEach((verdict, j) => {
       counts.probed++;
       counts[verdict]++;
-      if (verdict !== "unknown")
-        verdicts[batch[j].ip + ":" + batch[j].port] = [verdict, Date.now()];
+      // Store unknown too (6h freshness): otherwise the same
+      // unresponsive relays are re-probed every cron round and
+      // rotation never reaches the rest of the pool.
+      verdicts[batch[j].ip + ":" + batch[j].port] = [verdict, Date.now()];
     });
   }
   // Prune + annotate the live pool, then persist both stores.
@@ -3420,26 +3437,66 @@ async function buildCfboxSubscription(cfg, ctx) {
   const uniqUrls = [...new Set(urls)].slice(0, 36);
   const ua = cfg.preferredMode === "generator"
     ? "edgetunnel CFPulse/" + CFPULSE_VERSION : undefined;
-  const results = await Promise.allSettled(
-    uniqUrls.map((u) => fetchSource(u, ua)));
   const seen = new Set(); const items = []; let sourcesOk = 0;
-  const merge = (list) => {
+  const merge = (list, quota) => {
+    let added = 0;
     for (const it of list || []) {
+      if (quota != null && added >= quota) break;
       if (!it || !CF_HTTPS_PORTS.has(Number(it.port))) continue;
       if (isDeniedPreferred(it)) continue;
       const k = it.ip + ":" + it.port;
       if (seen.has(k)) continue;
-      seen.add(k); items.push(it);
+      seen.add(k); items.push(it); added++;
     }
   };
-  for (const r of results) {
-    if (r.status === "fulfilled") { sourcesOk++; merge(r.value); }
+  // Quality combo (2026-12-28): serve from the cron-probed KV
+  // pool first -- fast (<3s update budget) and validity-first.
+  // Verified (cert SAN probed ok) nodes front; once >=300 are
+  // verified, unverified relays are dropped entirely
+  // (宁缺毋滥). Pool stale/missing -> live fetch with quotas
+  // and a tightened 2.5s per-source timeout.
+  let poolItems = null;
+  if (cfg.preferredMode === "aggregate" && cfg._kv) {
+    try {
+      const kvPool = await raceTimeout(
+        cfg._kv.get("subcache:last", "json"), 800);
+      if (kvPool && kvPool !== TIMEOUT && Array.isArray(kvPool.items) &&
+          kvPool.items.length >= 200 &&
+          Date.now() - (kvPool.timestamp || 0) < 2 * 3600 * 1000)
+        poolItems = kvPool.items;
+    } catch (e) { /* fall through to live fetch */ }
   }
-  // Explicit fallback source when aggregation cannot fill.
-  if (items.length < cap && cfg.preferredMode === "aggregate" && cfg.cfipUrl &&
-      !uniqUrls.includes(cfg.cfipUrl)) {
-    const r = await Promise.allSettled([fetchSource(cfg.cfipUrl)]);
-    if (r[0].status === "fulfilled") merge(r[0].value);
+  if (poolItems) {
+    sourcesOk = uniqUrls.length;
+    const sorted = poolItems.slice().sort((a, b) =>
+      ((b.verified ? 1 : 0) - (a.verified ? 1 : 0)) ||
+      (itemSourceQuality(a) - itemSourceQuality(b)));
+    const verifiedCount = sorted.filter((it) => it.verified).length;
+    const classUsed = {};
+    for (const it of sorted) {
+      if (verifiedCount >= 300 && !it.verified &&
+          it.version !== "domain") continue;
+      const cls = it.srcCls || "other";
+      classUsed[cls] = (classUsed[cls] || 0) + 1;
+      if (classUsed[cls] > (POOL_CLASS_CAPS[cls] ?? 300)) continue;
+      merge([it]);
+    }
+  } else {
+    const results = await Promise.allSettled(
+      uniqUrls.map((u) => fetchSource(u, ua, 2500)));
+    results.forEach((r, i) => {
+      if (r.status === "fulfilled") {
+        sourcesOk++; merge(r.value, sourceQuota(uniqUrls[i]));
+      }
+    });
+    // Fallback source only when aggregation is thin (full-cap
+    // mode previously fetched it always, diluting quality).
+    if (items.length < Math.min(cap, 300) &&
+        cfg.preferredMode === "aggregate" && cfg.cfipUrl &&
+        !uniqUrls.includes(cfg.cfipUrl)) {
+      const r = await Promise.allSettled([fetchSource(cfg.cfipUrl, ua, 2500)]);
+      if (r[0].status === "fulfilled") merge(r[0].value, sourceQuota(cfg.cfipUrl));
+    }
   }
   const custom = cfg.includeCustom
     ? parseIpList(cfg.customIps, true)
