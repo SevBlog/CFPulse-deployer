@@ -2947,12 +2947,13 @@ const ALIAS_PRIMARY_COLO = { CN:"PVG", HK:"HKG", TW:"TPE", JP:"NRT",
   ID:"CGK", IN:"BOM", AU:"SYD", US:"LAX", CA:"YYZ", GB:"LHR",
   DE:"FRA", NL:"AMS", FR:"CDG", FI:"HEL", SE:"ARN", EU:"FRA",
   OTHER:"OTH" };
+let aliasSeq = {};
 function unifiedNodeName(it, cfg) {
   const remark = String((it && it.remark) || "");
   const kind = (it && it._official) || /官方随机/.test(remark)
-    ? "官方优选"
+    ? "地区官方"
     : (it && (it._custom || it._fallback)) || /^优选域名/.test(remark)
-      ? "其他优选" : "随机优选";
+      ? "地区其他" : "地区随机";
   let colo = String((it && it.colo) || "").toUpperCase();
   if (!ALIAS_COLO_REGION[colo]) {
     colo = "";
@@ -2983,8 +2984,11 @@ function unifiedNodeName(it, cfg) {
   const addr = String((it && it.ip) || "");
   const host = addr.includes(":") && !addr.startsWith("[")
     ? "[" + addr + "]" : addr;
-  return kind + "|" + ALIAS_REGION_CN[region] + "|" + colo +
-    "|" + host + ":" + ((it && it.port) || 443);
+  const seqKey = kind + region + colo;
+  aliasSeq[seqKey] = (aliasSeq[seqKey] || 0) + 1;
+  const seq = String(aliasSeq[seqKey]).padStart(2, "0");
+  return kind + "_" + ALIAS_REGION_CN[region] + region + "_" + colo +
+    "_" + host + ":" + ((it && it.port) || 443) + "_" + seq;
 }
 const MAX_TOTAL_NODES = Infinity; // no hard ceiling (Lain 2026-12-27): empty cfipCount = all nodes; a filled number is the cap.
 // v15 assembly: stratified interleave instead of tier blocks.
@@ -3385,6 +3389,7 @@ function clashFragmentLines(cfg, node) {
 // Explicit ?client= formats keep the legacy builder and do
 // not affect this default path.
 async function buildCfboxSubscription(cfg, ctx) {
+  aliasSeq = {};
   const c = { ...cfg,
     echEnabled: true, echMode: "dynamic",
     echDomain: "cloudflare-ech.com",
@@ -3508,6 +3513,7 @@ function clientFromUa(ua) {
 }
 
 async function buildSubscription(cfg, clientOverride, userAgent, ctx) {
+  aliasSeq = {};
   const uaClient = clientFromUa(userAgent);
   // A base64 share-link client (v2rayNG etc.) must never receive
   // YAML/JSON because the copied link carries a stale ?client=
