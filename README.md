@@ -1,6 +1,6 @@
 # CFPulse Deployer
 
-CFPulse 自动部署工具。参考 CFBox Deployer 的 Web 部署流程，为 CFPulse 适配：
+CFPulse 自动部署工具。Web 一键部署流程：
 
 - Cloudflare Workers / Pages 两种部署类型
 - 新建 / 更新已有项目
@@ -77,7 +77,7 @@ Token 只在页面本次请求中使用，Deployer 不保存 Token。不要把 T
 - **部署模式**：第一次选“新建”；已有 CFPulse 项目升级代码选“更新已有项目”。
 - **部署类型**：
   - `Workers`：带 Cron 预热，推荐正式使用。
-  - `Pages`：无 Cron，默认订阅请求内同步抓源。
+  - `Pages`：无 Cron，默认请求内同步处理。
 - **项目名称**：自动生成，也可改成小写字母、数字和连字符。
 - **UUID**：新建留空自动生成；更新留空保留原 UUID。
 - **ADMIN_SECRET**：至少 8 位，不能与 UUID 相同；更新留空保留原值。
@@ -86,7 +86,7 @@ Token 只在页面本次请求中使用，Deployer 不保存 Token。不要把 T
 
 ### 4. 开始部署
 
-点击 **开始部署**，等待日志完成。成功后页面显示项目名、访问地址、UUID、订阅地址、KV 和验证结果。
+点击 **开始部署**，等待日志完成。成功后页面显示项目名、访问地址、访问标识、服务地址、KV 和验证结果。
 
 立即保存 UUID 和管理口令。管理入口：
 
@@ -94,7 +94,7 @@ Token 只在页面本次请求中使用，Deployer 不保存 Token。不要把 T
 https://你的域名/<UUID>
 ```
 
-订阅地址：
+服务地址：
 
 ```text
 https://你的域名/<UUID>/sub
@@ -103,9 +103,9 @@ https://你的域名/<UUID>/sub
 ### 5. 验证
 
 1. 打开根路径，预期返回登录页。
-2. 用 UUID 或管理口令进入面板。
-3. 复制订阅，手机和电脑不连节点更新一次。
-4. 连接节点测试网页和视频。
+2. 用访问标识或管理口令进入管理页。
+3. 复制服务地址，在手机和电脑上更新一次。
+4. 连接后测试网页和视频。
 
 ## CFPulse 源码同步
 
@@ -138,7 +138,7 @@ npm run dev
 - API Token、UUID、ADMIN_SECRET 不写入仓库。
 - Deployer 后端不保存 Token，只转发到 Cloudflare API。
 - Workers 自定义域名使用 Custom Domain 绑定，不创建 Worker Route；旧版 Route + AAAA `100::` 会在更新同一项目时自动迁移。已有真实 A、AAAA 或冲突 CNAME 时停止并报错，不覆盖现有业务。
-- 部署结果页会显示 UUID 和完整订阅地址，不要截图公开。
+- 部署结果页会显示 访问标识和完整服务地址，不要截图公开。
 - 公开部署 Deployer 时，建议给 Deployer 域名加 Cloudflare Access，只允许自己访问。
 
 ## 项目结构

@@ -40,7 +40,7 @@ function payload(extra = {}) {
     deployMode: $("deployMode").value,
     deployType: $("deployType").value,
     projectName: $("projectName").value.trim(),
-    uuid: $("uuid").value.trim(),
+    uuid: $("accessId").value.trim(),
     adminSecret: $("adminSecret").value,
     kvId: $("kv").value,
     kvTitle: $("kvTitle").value.trim(),
@@ -152,8 +152,8 @@ async function deploy() {
       row("项目", esc(result.projectName)) +
       row("访问地址", `<a href="${esc(domain)}" target="_blank" rel="noreferrer">${esc(domain)}</a>`, domain) +
       (result.uuid
-        ? row("UUID", esc(result.uuid), result.uuid) + row("订阅地址", esc(sub), sub)
-        : row("UUID", "保留原值")) +
+        ? row("访问标识", esc(result.uuid), result.uuid) + row("服务地址", esc(sub), sub)
+        : row("访问标识", "保留原值")) +
       row("存储", esc(result.kv?.title || "保留原绑定")) +
       `<span class="result-label">验证</span><span class="result-value"><span class="badges">${badge("项目", !!result.verification?.project)}${badge("存储", !!result.verification?.kvBinding)}${badge("域名", result.verification?.domain ? true : "pending", "domainBadge")}</span></span>` +
       (result.verification?.domain ? "" : `<span class="result-label">域名状态</span><span class="result-value"><span class="val" id="domainStatusText">${esc(`传播中：${result.verification?.domainReason || "等待生效"}`)}</span><button type="button" class="copy-btn" id="domainRecheckBtn">重新检查</button></span>`) +

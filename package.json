@@ -1,1 +1,20 @@
-{"name":"cfpulse-deployer","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"wrangler pages dev public","deploy":"wrangler pages deploy public --project-name=cfpulse-deployer --branch=main --commit-dirty=true","sync-source":"node scripts/sync-source.mjs","check":"node --check functions/api/[[path]].js && node --check public/app.js && node --check scripts/sync-source.mjs"},"devDependencies":{"wrangler":"^4.177.0"}}
+{
+  "name": "cfpulse-deployer",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler pages dev public",
+    "deploy": "wrangler pages deploy public --project-name=cfpulse-deployer --branch=main --commit-dirty=true",
+    "sync-source": "node scripts/sync-source.mjs",
+    "check": "node --check functions/api/[[path]].js && node --check public/app.js && node --check scripts/sync-source.mjs",
+    "build-desensitize": "node scripts/build-desensitize.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.177.0",
+    "@babel/generator": "^8.1.9",
+    "@babel/parser": "^8.1.9",
+    "@babel/traverse": "^8.1.8",
+    "@babel/types": "^8.1.8"
+  }
+}
