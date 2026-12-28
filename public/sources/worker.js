@@ -130,11 +130,15 @@ const BUILTIN_PREFERRED_DOMAINS = [
 // lists, fresher than static aggregations.
 const HIGH_FREQ_SOURCES = [
   "https://bestcf.pages.dev/vps789/top100.txt",
-  "https://bestcf.pages.dev/zhixuanwang/ipv4-onlyip.txt",
   "https://raw.githubusercontent.com/ymyuuu/IPDB/refs/heads/main/BestCF/bestcfv4.txt",
-  "https://raw.githubusercontent.com/meishero/cf-bestip/refs/heads/main/best_ip_dianxin.txt",
-  "https://raw.githubusercontent.com/meishero/cf-bestip/refs/heads/main/best_ip_yidong.txt",
   "https://raw.githubusercontent.com/LancelotRar/best-cf-ips/refs/heads/main/best-cf-ip-scanned-top100.txt",
+  // Round 4 (2026-12-28): meishero 404 + zhixuanwang HTML (0 parsed)
+  // replaced by live-checked high-frequency lists.
+  "https://raw.githubusercontent.com/yuanxiawan/cfipv4db/refs/heads/main/cfip.txt",
+  "https://raw.githubusercontent.com/joname1/BestCFip/refs/heads/main/ipv4.txt",
+  "https://raw.githubusercontent.com/cdngogo/CFIP/refs/heads/main/best_ips.txt",
+  "https://raw.githubusercontent.com/bigshark1024/cfip/refs/heads/main/best_ips.txt",
+  "https://raw.githubusercontent.com/fnxa0524/best-cf/refs/heads/main/best-cf-ipv4.txt",
   "https://bestcf.pages.dev/tiancheng/all.txt",
   "https://bestcf.pages.dev/domain/mini.txt",
   "https://bestcf.pages.dev/nirevil/ipv4.txt",
@@ -502,7 +506,7 @@ function getConfig(env, requestUrl) {
     qj: false,   // downgrade chain: direct -> SOCKS5 -> ProxyIP fallback
     dkby: true,  // TLS only: only generate TLS nodes (no 80/non-TLS ports)
     yxby: true,  // preferred on: off = native address only
-    defaultsVersion: 21, // v20 high-freq sources merge (2026-12-28); v19 carrier-measured sources merge (2026-12-24); v17/v18 raceDial/upBatch forcing REMOVED (emergency rollback, saved false respected); EMERGENCY ROLLBACK 2026-12-24: raceDial/upBatch default OFF again (v17/v18 broke upstream); v16 default999 (Lain 2026-12-24); v15 quantity+interleave (cap800, no tier blocks); v14 sub slim (cap160, mirror sources trimmed, last-good pool); v13 random-region+preferred domains; v12 ECH223 preset; v11 sub cache+cap299; v2 native+ECH off; v3 299; v4 CFPulse; v5 HK/JP/SG; v6 hidden sub; v7 ae/rm/qj/dkby/yxby; v8 ALPN empty; v9/v10 ECH migration removed (ECH opt-in only, default off)
+    defaultsVersion: 22, // v22 dead-source swap (2026-12-28); v20 high-freq sources merge (2026-12-28); v19 carrier-measured sources merge (2026-12-24); v17/v18 raceDial/upBatch forcing REMOVED (emergency rollback, saved false respected); EMERGENCY ROLLBACK 2026-12-24: raceDial/upBatch default OFF again (v17/v18 broke upstream); v16 default999 (Lain 2026-12-24); v15 quantity+interleave (cap800, no tier blocks); v14 sub slim (cap160, mirror sources trimmed, last-good pool); v13 random-region+preferred domains; v12 ECH223 preset; v11 sub cache+cap299; v2 native+ECH off; v3 299; v4 CFPulse; v5 HK/JP/SG; v6 hidden sub; v7 ae/rm/qj/dkby/yxby; v8 ALPN empty; v9/v10 ECH migration removed (ECH opt-in only, default off)
     echDomain: "cloudflare-ech.com",
     echDoh: normalizeDoh(env.CUSTOM_DNS || env.CUSTOMDNS || env.DOH_URL, UNIFIED_DOH_DEFAULT), // unified DoH mirror
     preferredMode: "aggregate", // aggregate | generator | random | off
@@ -1194,6 +1198,20 @@ async function loadConfigInner(env, url, opts, gen) {
             .split(/\r?\n/)
             .filter((x) => x.trim() !== "https://addressesapi.090227.xyz/CloudFlareYes")
             .join("\n");
+        }
+        if ((parseInt(saved.defaultsVersion, 10) || 0) < 22) {
+          // v22 (2026-12-28 quality round 4): swap dead high-freq
+          // sources (meishero 404, zhixuanwang HTML) for live ones.
+          const dead = new Set([
+            "https://bestcf.pages.dev/zhixuanwang/ipv4-onlyip.txt",
+            "https://raw.githubusercontent.com/meishero/cf-bestip/refs/heads/main/best_ip_dianxin.txt",
+            "https://raw.githubusercontent.com/meishero/cf-bestip/refs/heads/main/best_ip_yidong.txt"]);
+          cfg.preferredSources = String(cfg.preferredSources || "")
+            .split(/\r?\n/).filter((x) => !dead.has(x.trim())).join("\n");
+          const have = new Set(String(cfg.preferredSources || "").split(/\r?\n/).map((x) => x.trim()));
+          const extra = HIGH_FREQ_SOURCES.filter((x) => !have.has(x));
+          if (extra.length) cfg.preferredSources =
+            (cfg.preferredSources ? cfg.preferredSources + "\n" : "") + extra.join("\n");
         }
         if ((parseInt(saved.defaultsVersion, 10) || 0) < 21) {
           // v20 high-frequency quality sources (2026-12-28):
@@ -1923,7 +1941,7 @@ async function cappedText(resp, cap) { return cappedTextStream(resp, cap); }
 function sourceQuality(url) {
   const u = String(url || "").toLowerCase();
   if (u.includes("addressescsv.csv")) return { q: -160, cls: "csv" };
-  if (/vps789|zhixuanwang|ymyuuu\/ipdb|meishero|lancelotrar|nirevil|domain\/mini|tiancheng\/all/.test(u))
+  if (/vps789|ymyuuu\/ipdb|lancelotrar|nirevil|domain\/mini|tiancheng\/all|yuanxiawan\/cfipv4db|joname1|cdngogo|bigshark1024|fnxa0524/.test(u))
     return { q: -150, cls: "fresh" };
   if (/\/(wetest|cfyes|vvhan|uouin)\/|cnchina\.txt|cloudflare_bestip\.txt/.test(u))
     return { q: -140, cls: "carrier" };
@@ -1948,13 +1966,15 @@ function sourceQuality(url) {
 // capped at 100, random-region halved to 50 each.
 function sourceQuota(url) {
   const cls = sourceQuality(url).cls;
-  return { csv: 700, random: 100, region: 300, multi: 300, fresh: 300,
-           carrier: 300, fallback: 500, ipdb: 50, other: 300 }[cls] ?? 300;
+  // Round 4: csv/fallback cut (dragged validity to 27.5%),
+  // quality classes widened, random-region stays 50/source.
+  return { csv: 400, random: 50, region: 400, multi: 600, fresh: 400,
+           carrier: 400, fallback: 150, ipdb: 50, other: 400 }[cls] ?? 400;
 }
 // Class caps when assembling from the KV pool (items carry
 // srcCls, per-source origin is lost after dedup).
-const POOL_CLASS_CAPS = { csv: 700, random: 200, region: 1300, fresh: 1100,
-  multi: 400, carrier: 1300, fallback: 500, ipdb: 50, other: 400 };
+const POOL_CLASS_CAPS = { csv: 400, random: 150, region: 1800, fresh: 1800,
+  multi: 900, carrier: 1800, fallback: 150, ipdb: 50, other: 600 };
 // Unverified nodes from these classes still ship (behind
 // verified): high-frequency/carrier/region sources are fresh
 // enough that dropping them starved the total (692, round 1).
@@ -2037,6 +2057,9 @@ function parseSourceText(text) {
       // HK/JP/SG, some with expired certs) ranked first on latency
       // alone and made video crawl. Drop them outright.
       if (!(parseFloat(c[8]) > 0)) continue;
+      // Round 4: csv metrics disagree with mainland paths
+      // (482 sub-100ms rows, 3 real); keep only <120ms segment.
+      if (!(parseFloat(c[7]) < 120)) continue;
       const csvAddr = c[0].trim().replace(/^\[|\]$/g, "");
       if (!/^[A-Za-z0-9._:-]+$/.test(csvAddr)) continue;
       out.push({ ip: csvAddr, port,
@@ -2047,7 +2070,7 @@ function parseSourceText(text) {
     }
     const near = { HKG: 0, NRT: 1, KIX: 1, SIN: 2, TPE: 3, ICN: 4 };
     out.sort((a, b) => ((near[a.colo] ?? 5) - (near[b.colo] ?? 5)) ||
-      (a.latency - b.latency));
+      (a.latency - b.latency) || (b.speed - a.speed));
     return out;
   }
   // Generator APIs return a base64 subscription: decode, then fall
@@ -3520,9 +3543,17 @@ async function buildCfboxSubscription(cfg, ctx) {
       const r = preferredRegion(it);
       return { HK: 0, JP: 1, SG: 2, TW: 3, KR: 4 }[r] ?? 5;
     };
+    // Round 4 front order: near-region region/carrier sources
+    // first, fresh next, csv low-metric segment after -- the
+    // domestic-measured lists hold the real <100ms nodes.
+    const classRank = (it) => ({ region: 0, carrier: 0, fresh: 1,
+      csv: 2, multi: 3, other: 4, random: 5, ipdb: 6,
+      fallback: 7 }[it.srcCls || "other"] ?? 4);
     const sorted = poolItems.slice().sort((a, b) =>
       (regionRank(a) - regionRank(b)) ||
+      (classRank(a) - classRank(b)) ||
       (latOf(a) - latOf(b)) ||
+      ((Number(b.speed) || 0) - (Number(a.speed) || 0)) ||
       ((b.verified ? 1 : 0) - (a.verified ? 1 : 0)) ||
       (itemSourceQuality(a) - itemSourceQuality(b)));
     const classUsed = {};
@@ -3532,6 +3563,8 @@ async function buildCfboxSubscription(cfg, ctx) {
       // starved total (894) and dropped good domestic nodes.
       // Verified only boosts sort order now.
       const cls = it.srcCls || "other";
+      // Stale pool csv rows predate the <120ms parse filter.
+      if (cls === "csv" && Number.isFinite(it.latency) && it.latency >= 120) continue;
       classUsed[cls] = (classUsed[cls] || 0) + 1;
       if (classUsed[cls] > (POOL_CLASS_CAPS[cls] ?? 300)) continue;
       merge([it]);
@@ -3567,8 +3600,15 @@ async function buildCfboxSubscription(cfg, ctx) {
   pushItem({ ip: nodeDomain(c), port: 443, remark: "native", version: "domain" });
   for (const it of custom) pushItem(it);
   for (const it of items) pushItem(it);
+  // Round 4 total guard: quality cuts (csv 400/fallback 150)
+  // must not drop total under CFBox; official anycast fill
+  // (honest 官方随机 names, no faked region) tops up to 1850.
+  const FILL_TARGET = 1850;
   const fillNeed = Number.isFinite(cap) ? cap - ordered.length
-    : (ordered.length > 1 ? 0 : 999); // unlimited: whole pool; empty pool cold-fills 999
+    : (ordered.length > 1
+        ? (cfg.preferredMode === "aggregate" && cfg.includePreferredIp
+            ? Math.max(0, FILL_TARGET - ordered.length) : 0)
+        : 999); // empty pool cold-fills 999
   if (fillNeed > 0) {
     for (const it of coldFallbackItems(c, seenAddr, fillNeed))
       pushItem(it);
@@ -7215,7 +7255,7 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
       // migrations (AE/config-save guard the same way): keep the
       // stored version so load-time corrections still apply.
       merged.defaultsVersion = prev.defaultsVersion != null
-        ? prev.defaultsVersion : 21;
+        ? prev.defaultsVersion : 22;
       await kv.put(CONFIG_KEY, JSON.stringify(merged));
        cfgGeneration++; subBodyCache.clear();cfgCache = { key: "", cfg: null, expiresAt: 0 };
       Object.assign(cfg, merged);
@@ -7289,7 +7329,7 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
     if (prev.trojanPassword && !merged.trojanPassword)
       merged.trojanPassword = prev.trojanPassword;
     merged.defaultsVersion = prev.defaultsVersion != null
-      ? prev.defaultsVersion : 21;
+      ? prev.defaultsVersion : 22;
     await kv.put(CONFIG_KEY, JSON.stringify(merged));
     cfgGeneration++; subBodyCache.clear();
     cfgCache = { key: "", cfg: null, expiresAt: 0 };
@@ -7451,7 +7491,7 @@ async function handleAdmin(request, env, cfg, url, adminBase) {
       return jsonResp({ error: "wsPath 不能位于 xhttpPath 前缀下" }, 400);
     merged.includeDomainNode = merged.includeNative;
     merged.includePreferred = merged.includePreferredIp;
-    merged.defaultsVersion = 21; // panel save ends one-time migrations
+    merged.defaultsVersion = 22; // panel save ends one-time migrations
     await kv.put(CONFIG_KEY, JSON.stringify(merged));
     sourceCache = { timestamp: 0, key: "", items: [], stats: [] };
      cfgGeneration++; subBodyCache.clear();cfgCache = { key: "", cfg: null, expiresAt: 0 };
