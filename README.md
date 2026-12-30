@@ -133,6 +133,10 @@ npm run dev
 
 `npm run dev` 使用 Wrangler Pages 本地环境运行静态页面和 Functions。
 
+## ☕ 请喝咖啡
+
+CFPulse 与部署工具免费开源、持续迭代。如果帮到了你，欢迎请作者喝杯咖啡：[☕ Buy Me a Coffee](https://coffee-tip.pages.dev)（Ko-fi / PayPal / USDT 均可，打赏可登记上榜）。
+
 ## 安全说明
 
 - API Token、UUID、ADMIN_SECRET 不写入仓库。
