@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>&#67;&#70;&#80;&#117;&#108;&#115;&#101; 云端一键部署工具</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="bg-grid" aria-hidden="true"></div>
+<div class="bg-glow" aria-hidden="true"></div>
+<main>
+  <header class="hero">
+    <div class="hero-top">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="brand-name">&#67;&#70;&#80;&#117;&#108;&#115;&#101;</span>
+      <span class="hero-badge"><span class="pulse-dot"></span>AI DEPLOY CONSOLE</span>
+    </div>
+    <h1>云端一键部署工具</h1>
+    <p class="hero-sub">部署到 Workers / Pages，自动配置存储、密钥与自定义域名</p>
+  </header>
+
+  <section class="card">
+    <h2><span class="card-num">01</span>连接 Cloudflare</h2>
+    <label>Cloudflare API Token
+      <input id="apiToken" type="password" autocomplete="off" placeholder="粘贴 Cloudflare API Token">
+    </label>
+    <div class="token-save-row">
+      <label class="remember-token"><input id="rememberToken" type="checkbox" checked>记住 Token（仅存本机浏览器）</label>
+      <button id="clearTokenBtn" type="button" hidden>清除已保存 Token</button>
+    </div>
+    <div class="row">
+      <button id="loadBtn">验证并加载账户</button>
+      <span id="status" class="status">未验证</span>
+    </div>
+    <div id="permList" class="perm-list" hidden></div>
+    <small>仅存本机浏览器，共用电脑请清除。所需权限验证时逐项检查。</small>
+  </section>
+
+  <section class="card">
+    <h2><span class="card-num">02</span>部署配置</h2>
+    <div class="grid">
+    <label>账户<select id="account"><option value="">先加载账户</option></select></label>
+    <label>部署模式
+      <select id="deployMode"><option value="create">新建</option><option value="update">更新已有项目</option></select>
+    </label>
+    <label>部署类型
+      <select id="deployType"><option value="worker">Workers（推荐）</option><option value="pages">Pages</option></select>
+    </label>
+    <label>项目名称
+      <span class="row"><input id="projectName" placeholder="自动生成"><button id="generateName" type="button">重新生成</button></span>
+    </label>
+    <label>访问标识<input id="accessId" placeholder="新建留空自动生成；更新留空保留原值"></label>
+    <label>管理口令<input id="adminSecret" type="password" placeholder="至少 8 位；更新留空保留原值"></label>
+    <label>存储空间（KV）<select id="kv"><option value="">自动创建</option></select></label>
+    <label>存储名称<input id="kvTitle" placeholder="留空自动生成"></label>
+    <label>选择域名（Zone）<select id="zone"><option value="">不绑定自定义域名</option></select></label>
+    <label>部署域名<input id="generatedDomain" readonly placeholder="选择域名后自动生成"></label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="card-num">03</span>执行部署</h2>
+    <div class="row">
+      <button id="resourceBtn">刷新资源</button>
+      <button id="deployBtn" class="primary">开始部署</button>
+    </div>
+    <div id="result" class="result" hidden></div>
+    <div class="term-head"><span class="term-dots" aria-hidden="true"><i></i><i></i><i></i></span>部署日志</div>
+    <pre id="logs">暂无日志</pre>
+  </section>
+
+  <footer class="foot">
+    <a href="https://github.com/lucas8864/&#67;&#70;&#80;&#117;&#108;&#115;&#101;" target="_blank" rel="noopener">GitHub 项目</a>
+    <a href="https://www.sevblog.xyz/" target="_blank" rel="noopener">博客</a>
+  </footer>
+</main>
+<script src="/app.js"></script>
+</body>
+</html>
