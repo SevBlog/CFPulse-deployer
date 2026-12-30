@@ -231,7 +231,7 @@ function validateSource(code, byteLength) {
   if (byteLength < 10000) throw Error("CFPulse 源码异常过小");
   // 加密/脱敏版不含 CFPULSE_VERSION 字面量；以 export default + 混淆/脱敏特征校验
   const readable = code.includes("CFPULSE_VERSION");
-  const obfuscated = /_0x[0-9a-f]{4,}/.test(code.slice(0, 4096)) || code.includes("__sfx");
+  const obfuscated = /_0x[0-9a-f]{4,}/.test(code.slice(0, 4096)) || (code.includes("atob(") && code.includes("TextDecoder"));
   if (!code.includes("export default") || (!readable && !obfuscated)) {
     throw Error("CFPulse 源码校验失败");
   }
@@ -262,7 +262,7 @@ async function deployWorker(token, accountId, name, code, uuid, adminSecret, kvI
     bindings = Array.isArray(settings.bindings) ? [...settings.bindings] : [];
     compatibilityDate = settings.compatibility_date || compatibilityDate;
   }
-  if (uuid) upsert(bindings, { type: "secret_text", name: "UUID", text: uuid });
+  if (uuid) upsert(bindings, { type: "plain_text", name: "UUID", text: uuid }); // visible in dashboard per Lain
   if (adminSecret) upsert(bindings, { type: "secret_text", name: "ADMIN_SECRET", text: adminSecret });
   if (kvId) upsert(bindings, { type: "kv_namespace", name: "KV", namespace_id: kvId });
   const form = new FormData();
@@ -302,7 +302,7 @@ async function configurePages(token, accountId, name, uuid, adminSecret, kvId, l
     const old = current[environment] || {};
     const envVars = { ...(old.env_vars || {}) };
     const kvNamespaces = { ...(old.kv_namespaces || {}) };
-    if (uuid) envVars.UUID = { type: "secret_text", value: uuid };
+    if (uuid) envVars.UUID = { type: "plain_text", value: uuid };
     if (adminSecret) envVars.ADMIN_SECRET = { type: "secret_text", value: adminSecret };
     if (kvId) kvNamespaces.KV = { namespace_id: kvId };
     return {

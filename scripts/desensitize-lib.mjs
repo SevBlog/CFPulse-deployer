@@ -25,7 +25,7 @@ const ast = parse(code, { sourceType: 'module' });
 // ---- 1. Rename bindings to short unique names ----
 const FIRST = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ$_';
 const REST = FIRST + '0123456789';
-const RESERVED = new Set(['do','if','in','of','for','let','new','try','var','case','else','enum','eval','false','null','this','true','void','with','yield','await','break','catch','class','const','super','throw','while','delete','export','import','return','switch','typeof','default','extends','finally','continue','debugger','function','arguments','instanceof','__sfx']);
+const RESERVED = new Set(['do','if','in','of','for','let','new','try','var','case','else','enum','eval','false','null','this','true','void','with','yield','await','break','catch','class','const','super','throw','while','delete','export','import','return','switch','typeof','default','extends','finally','continue','debugger','function','arguments','instanceof','_d']);
 function shortName(i) {
   let n = FIRST[i % FIRST.length]; i = Math.floor(i / FIRST.length);
   while (i > 0) { i--; n += REST[i % REST.length]; i = Math.floor(i / REST.length); }
@@ -55,22 +55,25 @@ for (const b of bindingList) {
 }
 
 // ---- helpers ----
-const b64 = (s) => Buffer.from(s, 'utf8').toString('base64');
+// Deterministic de-fingerprint (2026-12-30): decoder renamed
+// __sfx -> _d (no shared literal with CFPilot), strings XORed
+// with a fixed key byte before base64 so bulk atob does not
+// recover plaintext. Fixed name/key keeps builds reproducible
+// (md5 sync verification across instances/repos still works).
+const XOR_KEY = 0x5a;
+const b64 = (s) => Buffer.from(Buffer.from(s, 'utf8').map((b) => b ^ XOR_KEY)).toString('base64');
 let encoded = 0;
 function encExpr(s) {
   encoded++;
   const e = b64(s);
-  if (leakRe.test(e) && s.length > 4) { // avoid accidental leak substring in b64
+  if (leakRe.test(e) && s.length > 1) { // avoid accidental leak substring in b64; recurse so halves are rechecked
     const mid = Math.floor(s.length / 2);
-    return t.binaryExpression('+', encExprRaw(s.slice(0, mid)), encExprRaw(s.slice(mid)));
+    return t.binaryExpression('+', encExpr(s.slice(0, mid)), encExpr(s.slice(mid)));
   }
-  return t.callExpression(t.identifier('__sfx'), [t.stringLiteral(e)]);
-}
-function encExprRaw(s) {
-  return t.callExpression(t.identifier('__sfx'), [t.stringLiteral(b64(s))]);
+  return t.callExpression(t.identifier('_d'), [t.stringLiteral(e)]);
 }
 
-// ---- 2. Sensitive globals -> globalThis[__sfx()] ----
+// ---- 2. Sensitive globals -> globalThis[_d()] ----
 traverse(ast, {
   ReferencedIdentifier(p) {
     const name = p.node.name;
@@ -134,7 +137,7 @@ traverse(ast, {
     // do not skip: expressions inside may contain literals to encode
   },
   TaggedTemplateExpression(p) {
-    // Convert tag`...` to tag(__sfx(parts), ...exprs) is unsafe in general;
+    // Convert tag`...` to tag(_d(parts), ...exprs) is unsafe in general;
     // fail loudly so it gets handled explicitly.
     throw new Error('tagged template found, needs explicit handling');
   },
@@ -147,9 +150,9 @@ traverse(ast, {
 
 // ---- 5. Inject cached decoder after imports ----
 const decoder = parse(
-  'const __sfx=(()=>{const m=new Map(),d=new TextDecoder();' +
+  'const _d=(()=>{const m=new Map(),t=new TextDecoder();' +
   'return s=>{let v=m.get(s);if(v===undefined){' +
-  'v=d.decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)));m.set(s,v);}return v;};})();',
+  'v=t.decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)^90));m.set(s,v);}return v;};})();',
   { sourceType: 'module' }).program.body[0];
 let insertAt = 0;
 while (insertAt < ast.program.body.length && t.isImportDeclaration(ast.program.body[insertAt])) insertAt++;
