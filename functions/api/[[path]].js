@@ -1,6 +1,6 @@
 const API = "https://api.cloudflare.com/client/v4";
 const COMPATIBILITY_DATE = "2026-12-23";
-const CFPULSE_SOURCE_URL = "https://raw.githubusercontent.com/lucas8864/CFPulse/main/worker.obfuscated.js";
+const CFPULSE_SOURCE_URL = "https://raw.githubusercontent.com/SevBlog/CFPulse/main/worker.obfuscated.js";
 
 export async function onRequest(context) {
   const { request } = context;

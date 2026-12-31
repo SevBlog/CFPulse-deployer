@@ -112,7 +112,7 @@ https://你的域名/<UUID>/sub
 Deployer 每次部署时都会优先从 CFPulse GitHub `main` 分支读取最新 `worker.js`：
 
 ```text
-https://raw.githubusercontent.com/lucas8864/CFPulse/main/worker.js
+https://raw.githubusercontent.com/SevBlog/CFPulse/main/worker.js
 ```
 
 因此 CFPulse 主项目更新并推送到 GitHub 后，Deployer 下次部署会自动使用新代码，不需要再手动同步或重新部署 Deployer。部署日志会显示实际读取到的 CFPulse 版本和源码大小。
