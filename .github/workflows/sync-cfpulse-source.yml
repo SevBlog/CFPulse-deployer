@@ -3,7 +3,7 @@ name: Sync CFPulse source
 on:
   workflow_dispatch:
   schedule:
-    - cron: "17 * * * *"
+    - cron: "5 * * * *"
 
 permissions:
   contents: write
@@ -26,7 +26,7 @@ jobs:
             "https://raw.githubusercontent.com/sevblog/CFPulse/main/worker.obfuscated.js" \
             --output public/sources/worker.js.tmp
           test "$(wc -c < public/sources/worker.js.tmp)" -gt 10000
-          grep -q "CFPULSE_VERSION" public/sources/worker.js.tmp
+          grep -q '_d("' public/sources/worker.js.tmp
           grep -q "export default" public/sources/worker.js.tmp
           mv public/sources/worker.js.tmp public/sources/worker.js
 
