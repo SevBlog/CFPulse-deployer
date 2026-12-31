@@ -1,1 +1,557 @@
-const _d=(()=>{const m=new Map(),t=new TextDecoder();return s=>{let v=m.get(s);if(v===undefined){v=t.decode(Uint8Array.from(atob(s),c=>c.charCodeAt(0)^90));m.set(s,v);}return v;};})();const a=_d("Mi4uKilgdXU7KjN0OTY1Lz48NjsoP3Q5NTd1OTYzPzQudSxu");const b=_d("aGpobHdraHdoaQ==");const c=_d("Mi4uKilgdXUoOy10PTMuMi84Lyk/KDk1NC4/NC50OTU3dTYvOTspYmJsbnUZHAovNik/dTc7MzR1LTUoMT8odDU4PC8pOTsuPz50MCk=");export async function onRequest(J){const{request:K}=J;const L=new globalThis[_d(_d("Hi09DQ=="))](K.url);if(K.method===_d("FQoOExUUCQ=="))return new Response(null,{status:204,headers:H()});if(!L.pathname.startsWith(_d("dTsqM3U=")))return I({ok:false,error:_d("FDUuehw1LzQ+")},404);try{const M=K.method===_d("ChUJDg==")?await G(K):{};const N=B(M.apiToken,_d("GTY1Lz48NjsoP3obChN6DjUxPzQ="));if(L.pathname===_d("dTsqM3UsPygzPCM=")){const O=await A(N,_d("dS8pPyh1LjUxPzQpdSw/KDM8Iw=="));const P=await e(N,M.accountId||_d(""),O?.id||_d(""));return I({ok:true,permissions:P});}if(L.pathname===_d("dTsqM3U7OTk1LzQuKQ==")){const Q=await A(N,_d("dTs5OTUvNC4pZSo/KAUqOz0/Z2tqag=="));return I({ok:true,accounts:Q.map(R=>({id:R.id,name:R.name}))});}if(L.pathname===_d("dTsqM3UgNTQ/KQ==")){const S=await A(N,_d("dSA1ND8pZSo/KAUqOz0/Z2tqanwpLjsuLylnOzkuMyw/"));return I({ok:true,zones:S.map(T=>({id:T.id,name:T.name,status:T.status}))});}if(L.pathname===_d("dTsqM3UoPyk1Lyg5Pyk=")){const U=B(M.accountId,_d("Gzk5NS80LnoTHg=="));const[V,W,X]=await Promise.all([A(N,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+U+_d(_d("PgkxLxQJPW0KDmNrFwkiaxQeKWkKIzErFSAxdRENDysKIz0cETApYwpoPig7NzVn"))).catch(()=>[]),A(N,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+U+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RDQ8rCiM9HBEwKWMKaD4oOzc1Zw=="))).catch(()=>[]),A(N,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+U+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbioACTV1ERsPKxUganUAaC4rOz1nZw=="))).catch(()=>[])]);return I({ok:true,kv:V.map(Y=>({id:Y.id,title:Y.title})),workers:W.map(Z=>({name:Z.id||Z.name})),pages:X.map($=>({name:$.name}))});}if(L.pathname===_d("dTsqM3UqKDUwPzkudzQ7Nz8=")){const _=B(M.accountId,_d("Gzk5NS80LnoTHg=="));return I({ok:true,projectName:await v(N,_)});}if(L.pathname===_d("dTsqM3U+NTc7MzR3KS47Li8p")){await A(N,_d("dS8pPyh1LjUxPzQpdSw/KDM8Iw=="));const aa=E(M.domain||_d(""));if(!aa||!new RegExp(_d("BAE7dyBqd2N0dwdxBnQBO3cgByFodid+"),"").test(aa))throw Error(_d("v8XFv8rXvPrmv+bVvuLXvPf5vfv0"));return I({ok:true,...(await t(aa))});}if(L.pathname===_d("dTsqM3U+Pyo2NSM="))return I({ok:true,...(await g(M,K,J.env))});return I({ok:false,error:_d("DzQxNDUtNHobChM=")},404);}catch(ba){return I({ok:false,error:ba?.message||String(ba)},500);}}const d=[{key:_d("LTUoMT8oKQk5KDMqLik="),name:_d("DTUoMT8oKXoJOSgzKi4peh8+My4="),scope:_d("Ozk5NS80Lg=="),critical:true,match:new RegExp(_d("LTUoMT8oKXopOSgzKi4p"),"i"),guide:_d("su78vNLterjcyHoNNSgxPygpegk5KDMqLil6uNzIer3mzLLkyw==")},{key:_d("LTUoMT8oKREs"),name:_d("DTUoMT8oKXoRDHoJLjUoOz0/eh8+My4="),scope:_d("Ozk5NS80Lg=="),critical:true,match:new RegExp(_d("LTUoMT8oKXoxLHopLjUoOz0/"),"i"),guide:_d("su78vNLterjcyHoNNSgxPygpehEMegkuNSg7PT96uNzIer3mzLLkyw==")},{key:_d("Kjs9Pyk="),name:_d("GTY1Lz48NjsoP3oKOz0/KXofPjMu"),scope:_d("Ozk5NS80Lg=="),critical:true,match:new RegExp(_d("cjk2NS8+PDY7KD96c2UqOz0/KQ=="),"i"),guide:_d("su78vNLterjcyHoZNjUvPjw2Oyg/ego7PT8perjcyHq95syy5Ms=")},{key:_d("Ozk5NS80Lgk/Li4zND0p"),name:_d("Gzk5NS80LnoJPy4uMzQ9KXoIPzs+"),scope:_d("Ozk5NS80Lg=="),critical:true,match:new RegExp(_d("Ozk5NS80LnopPy4uMzQ9KQ=="),"i"),guide:_d("su78vNLterjcyHobOTk1LzQuegk/Li4zND0perjcyHqy9eG/1cw=")},{key:_d("LTUoMT8oKQg1Ly4/KQ=="),name:_d("DTUoMT8oKXoINS8uPyl6Hz4zLg=="),scope:_d("IDU0Pw=="),critical:false,match:new RegExp(_d("LTUoMT8oKXooNS8uPyk="),"i"),guide:_d("v9bgv8XFerjcyHoNNSgxPygpegg1Ly4/KXq43Mh6vebMsuTL")},{key:_d("IDU0Px40KQ=="),name:_d("ADU0P3oeFAl6Hz4zLg=="),scope:_d("IDU0Pw=="),critical:false,match:new RegExp(_d("BD40KQY4JiA1ND96PjQp"),"i"),guide:_d("v9bgv8XFerjcyHoeFAl6uNzIer3mzLLkyw==")},{key:_d("IDU0Pwg/Oz4="),name:_d("ADU0P3oIPzs+"),scope:_d("IDU0Pw=="),critical:false,match:new RegExp(_d("BCA1ND96KD87Pn4="),"i"),guide:_d("v9bgv8XFerjcyHoANTQ/erjcyHqy9eG/1cw=")}];async function e(ca,da,ea){const fa=d.map(ma=>({key:ma.key,name:ma.name,scope:ma.scope,critical:ma.critical,guide:ma.guide,status:_d("LzQxNDUtNA=="),method:_d(""),detail:_d("")}));const ga=(na,oa,pa,qa=_d(""))=>{const ra=fa.find(sa=>sa.key===na);if(ra&&ra.status===_d("LzQxNDUtNA=="))Object.assign(ra,{status:oa,method:pa,detail:qa});};if(ea){const ta=await f(ca,_d(_d("PgliKgojMmsWMA8iCiALKj4LZ2c="))+encodeURIComponent(ea));const ua=ta.ok?ta.result?.policies||[]:[];if(ua.length){const va=ua.flatMap(wa=>(wa.permission_groups||[]).map(xa=>String(xa.name||_d(""))));for(const ya of d){const za=va.find(Aa=>ya.match.test(Aa));if(za){const Ba=new RegExp(_d("Pz4zLiYtKDMuPw=="),"i").test(za);const Ca=new RegExp(_d("Hz4zLn4="),"").test(ya.name);ga(ya.key,Ca&&!Ba?_d("NzMpKTM0PQ=="):_d("NTE="),_d("LjUxPzR3KjU2MzkzPyk="),Ca&&!Ba?_d(_d("LGMCLSwXOA4/PWdn"))+za+_d(_d("Lj84DSliODspLCA4PzJicRcjbmc=")):za);}else{ga(ya.key,_d("NzMpKTM0PQ=="),_d("LjUxPzR3KjU2MzkzPyk="),_d("DjUxPzR6vffMvc//vuL3vM36vPf+vMfZs8PKveHe"));}}return fa;}}const ha=await f(ca,_d("dTs5OTUvNC4pZSo/KAUqOz0/Z2tqag=="));const ia=ha.ok&&Array.isArray(ha.result)?ha.result:[];ga(_d("Ozk5NS80Lgk/Li4zND0p"),ha.ok?_d("NTE="):_d("NzMpKTM0PQ=="),_d("Kig1OD8="),ha.ok?_d("v9X1v9LNv93gsu78vNLttebSv9XwsvXhvNT4s8jStebT"):_d(_d("LGMWFCkvbWIsFBYuLHVtKCkvbXU/MhMVHj0qbA=="))+ha.status);const ja=da||ia[0]?.id||_d("");if(ja){const[Da,Ea,Fa]=await Promise.all([f(ca,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+ja+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RDQ8rCiM9HBEwKWMKaD4o"))),f(ca,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+ja+_d(_d("PgkxLxQJPW0KDmNrFwkiaxQeKWkKIzErFSAxdRENDysKIz0cETApYwpoPig="))),f(ca,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+ja+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbioACTV1ERsPKxUganUAaCln")))]);const Ga=(Ha,Ia,Ja)=>ga(Ha,Ia.ok?_d("NTE="):_d("NzMpKTM0PQ=="),_d("Kig1OD8="),Ia.ok?_d(_d("LGMCayxjFhQsY2k9"))+Ja+_d(_d("Lj84CSxjAi0pLAIyLBQObiliMAkuPzgNEiBuIBY0K2IiLBl1YxcJYm1jHWtvLhdn")):_d(_d("LGMWFA=="))+Ja+_d(_d("LHVtKCkvbXU/MhMVHj0qbA=="))+Ia.status);Ga(_d("LTUoMT8oKQk5KDMqLik="),Da,_d("eg01KDE/KCl6st7AvMb2"));Ga(_d("LTUoMT8oKREs"),Ea,_d("ehEMer/L57/K173z4LPN7g=="));Ga(_d("Kjs9Pyk="),Fa,_d("ego7PT8perP7473B9A=="));}const ka=await f(ca,_d("dSA1ND8pZSo/KAUqOz0/Z298KS47Li8pZzs5LjMsPw=="));const la=ka.ok&&Array.isArray(ka.result)?ka.result:[];ga(_d("IDU0Pwg/Oz4="),ka.ok?_d("NTE="):_d("NzMpKTM0PQ=="),_d("Kig1OD8="),ka.ok?_d("v9X1v9LNv93gegA1ND+15tK/1fCy9eG81PizyNK15tM="):_d(_d("LGMWFD89G2sUHmNsLHVtKCkvbXU/MhMVHj0qbA=="))+ka.status);if(la.length){const Ka=la[0].id;const[La,Ma]=await Promise.all([f(ca,_d(_d("PgkbaxQeYio+C2dn"))+Ka+_d(_d("PglqaxEeH3URGTZrER4PLBYwYioACTV1ERsPKxUganUAaCln"))),f(ca,_d(_d("PgkbaxQeYio+C2dn"))+Ka+_d(_d("Pg5uahELDzUKIDFrER5uKgAJNXURGw8rFSBqdQBoKWc=")))]);ga(_d("LTUoMT8oKQg1Ly4/KQ=="),La.ok?_d("NTE="):_d("NzMpKTM0PQ=="),_d("Kig1OD8="),La.ok?_d("v9X1v9LNv93geg01KDE/KHoINS8uPym15tK/1fCy9eG81PizyNK15tYfPjMuerzG8L/0xLzv0bXm0w=="):_d(_d("LGMWFD89PWsWI251EQIrdXUvLyNtLGNsHz1uFRk0NWc="))+La.status);ga(_d("IDU0Px40KQ=="),Ma.ok?_d("NTE="):_d("NzMpKTM0PQ=="),_d("Kig1OD8="),Ma.ok?_d("v9X1v9LNv93geh4UCXqy9Oq/58+15tK/1fCy9eG81PizyNK15tYfPjMuerzG8L/0xLzv0bXm0w=="):_d(_d("LGMWFD8ybg8ZAit1dS8vI20sY2wfPW4VGTQ1Zw=="))+Ma.status);}else if(ka.ok){for(const Na of[_d("LTUoMT8oKQg1Ly4/KQ=="),_d("IDU0Px40KQ==")])ga(Na,_d("LzQxNDUtNA=="),_d("Kig1OD8="),_d("su78vNLtvuLRvM36egA1ND+15ta8zfq86c+81PizyNK15sG94cu/9MCy3fC/9MC+49O/xcW/yte8zey809ezxtqy/Ns="));}return fa;}async function f(Oa,Pa){try{const Qa=await fetch(a+Pa,{headers:{Authorization:_d(_d("HR5ibREeYjU/PWdn"))+Oa}});const Ra=await Qa.json().catch(()=>null);return{ok:Qa.ok&&Ra?.success!==false,status:Qa.status,result:Ra?.result??null};}catch{return{ok:false,status:0,result:null};}}async function g(Sa,Ta,Ua){const Va=B(Sa.apiToken,_d("GTY1Lz48NjsoP3obChN6DjUxPzQ="));const Wa=B(Sa.accountId,_d("Gzk5NS80LnoTHg=="));const Xa=Sa.deployType===_d("Kjs9Pyk=")?_d("Kjs9Pyk="):_d("LTUoMT8o");const Ya=Sa.deployMode===_d("Lyo+Oy4/")?_d("Lyo+Oy4/"):_d("OSg/Oy4/");const Za=C(B(Sa.projectName,_d("Cig1MD85Lno0Ozc/")));const $a=E(Sa.zone||_d(""));const _a=$a?Za+_d(_d("PhtnZw=="))+$a:_d("");const ab=String(Sa[_d(_d("FiNiIAo9Z2c="))]||_d("")).trim().toLowerCase();const bb=ab||(Ya===_d("OSg/Oy4/")?crypto[_d(_d("ER4pagowD2keLWIOEj1nZw=="))]():_d(""));const cb=String(Sa.adminSecret||_d("")).trim();if(bb&&!new RegExp(_d("BAFqd2M7dzwHIWIndwFqd2M7dzwHIW4ndwFqd2M7dzwHIW4ndwFqd2M7dzwHIW4ndwFqd2M7dzwHIWtoJ34="),"").test(bb))throw Error(_d("Dw8THnq8+ua/5tW+4te89/m9+/Q="));if(cb&&cb.length<8)throw Error(_d("vfT7vcrcv9X5vuH+st3pv+rLemJ6vufX"));if(cb&&bb&&cb===bb)throw Error(_d("vfT7vcrcv9X5vuH+vuLXstnnvuLUeg8PEx56vcHiv8rW"));const db=[];const eb=kb=>db.push(_d(_d("GwtnZw=="))+new Date().toLocaleTimeString(_d("IDJ3GRQ="),{hour12:false})+_d(_d("GGk1Zw=="))+kb);eb(_d(_d("LHE4Oyx1aQg="))+(Ya===_d("OSg/Oy4/")?_d("v9LBv+Hg"):_d("vMHuvMzq"))+_d(_d("PzIxORkzYmgRDmNs"))+(Xa===_d("Kjs9Pyk=")?_d("Cjs9Pyk="):_d("DTUoMT8oKQ=="))+_d(_d("AxI1Zw=="))+Za);const fb=await h(Ta,eb,Ua);let gb=null;if(Ya===_d("OSg/Oy4/")||Sa.kvId)gb=await j(Va,Wa,Sa.kvId,Sa.kvTitle||Za+_d(_d("PiAfKQ==")),eb);if(Xa===_d("LTUoMT8o")){if(Ya===_d("Lyo+Oy4/"))await A(Va,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Wa+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RAg9n"))+encodeURIComponent(Za));await k(Va,Wa,Za,fb,bb,cb,gb?.id,Ya,eb);await l(Va,Wa,Za,eb);}else{await m(Va,Wa,Za,eb);if(bb||cb||gb?.id)await n(Va,Wa,Za,bb,cb,gb?.id,eb);await o(Va,Wa,Za,fb,eb);}let hb=null;if(_a){hb=Xa===_d("LTUoMT8o")?await p(Va,Wa,Za,_a,eb):await q(Va,Wa,Za,_a,eb);}const ib=Xa===_d("Kjs9Pyk=")?_d(_d("FzNuLxEzNj0+Ag9n"))+Za+_d(_d("Phk1bQoOYio+Hm51FhtnZw==")):await s(Va,Wa,Za,eb);const jb=await u(Va,Wa,Xa,Za,_a,ib,eb);eb(_d("s9nyvefov/TWvNLKtebWsvXtvuXHv/fCeg8PEx56vuLUvfT7vcrcv9X5vuH+tebWvuLXsvzbv9/2v+baudrY"));return{projectName:Za,deployType:Xa,[_d(_d("FiNiIAo9Z2c="))]:bb||null,kv:gb,url:ib,customDomain:hb?.name||_a||null,verification:jb,logs:db};}async function h(lb,mb,nb){try{const tb=await fetch(c+_d(_d("AAlvNA=="))+Date.now(),{headers:{[_d("OTs5Mj93OTU0Lig1Ng==")]:_d("NDV3OTs5Mj8=")},cf:{cacheTtl:0,cacheEverything:false}});if(!tb.ok)throw Error(_d(_d("Hz1uFRk0NWc="))+tb.status);const ub=await tb.arrayBuffer();const vb=new TextDecoder().decode(ub);i(vb,ub.byteLength);const wb=vb.match(new RegExp(_d("GRwKDxYJHwUMHwgJExUUBilwZwYpcAF4fQdyAQR4fQdxcwF4fQc="),""))?.[1]||_d("LzQxNDUtNA==");mb(_d(_d("LHFpNSksAjIsYwIXLBc4OywXICssFR4RLDwoOD89Z2c="))+wb);return vb;}catch(xb){mb(_d("vMbavMzqvODKvfrbsvXhv9XMv/7rsu7/tebWvM7jvc7yv9zfvef0vODKvfrb"));}const ob=new globalThis[_d(_d("Hi09DQ=="))](_d("dSk1Lyg5Pyl1LTUoMT8odDAp"),lb.url);const pb=nb?.[_d(_d("HS0xEBItbhA="))]?await nb[_d(_d("HS0xEBItbhA="))].fetch(new Request(ob)):await fetch(ob);if(!pb.ok)throw Error(_d(_d("KSwCMixjAhcsYyA8LD88aj8yMTkZM2JoEQ5jbCwVHhEsPCg4LHVtKCkvbXUDEjUJHj1uET89Z2c="))+pb.status);const qb=await pb.arrayBuffer();const rb=new TextDecoder().decode(qb);i(rb,qb.byteLength);const sb=rb.match(new RegExp(_d("GRwKDxYJHwUMHwgJExUUBilwZwYpcAF4fQdyAQR4fQdxcwF4fQc="),""))?.[1]||_d("LzQxNDUtNA==");mb(_d(_d("LHFpNSksAjIsYwIXLGMgPCw/PGosFR4RLDwoOD89Z2c="))+sb);return rb;}function i(yb,zb){if(zb<10000)throw Error(_d("GRwKLzYpP3q84Mq9+tu/5ti/4uKy5d2/6tU="));const Ab=yb.includes(_d("GRwKDxYJHwUMHwgJExUU"));const Bb=new RegExp(_d("BWoiAWp3Yzt3PAchbnYn"),"").test(yb.slice(0,4096))||yb.includes(_d("Oy41OHI="))&&yb.includes(_d("Dj8iLh4/OTU+Pyg="));if(!yb.includes(_d("PyIqNSguej4/PDsvNi4="))||!Ab&&!Bb){throw Error(_d("GRwKLzYpP3q84Mq9+tu8+vuz8Na//uuy7v8="));}}async function j(Cb,Db,Eb,Fb,Gb){const Hb=await A(Cb,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Db+_d(_d("PgkxLxQJPW0KDmNrFwkiaxQeKWkKIzErFSAxdRENDysKIz0cETApYwpoPig7NzVn")));if(Eb){const Mb=Hb.find(Nb=>Nb.id===Eb);if(!Mb)throw Error(_d("vNPas9rTv/fCv9jyvfPgs83uvuLXv/fCv8by"));Gb(_d(_d("LC88Niw5bSMscWk1LBc4Dix1PBksYzAjLj84Gw=="))+Mb.title);return{id:Mb.id,title:Mb.title,created:false};}let Ib=D(Fb)||_d("OTwqLzYpP3cxLA==");const Jb=Ib;let Kb=1;while(Hb.some(Ob=>Ob.title===Ib))Ib=Jb+_d(_d("Pi1nZw=="))+Kb++;const Lb=await A(Cb,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Db+_d(_d("PgkxLxQJPW0KDmNrFwkiaxQeKWkKIzErFSAxdRELZ2c=")),{method:_d("ChUJDg=="),body:{title:Ib}});Gb(_d(_d("LHFpNSxjFhgscRI9LHU8GSxjMCMuPzgb"))+Lb.title);return{id:Lb.id,title:Lb.title,created:true};}async function k(Pb,Qb,Rb,Sb,Tb,Ub,Vb,Wb,Xb){let Yb=[];let Zb=b;if(Wb===_d("Lyo+Oy4/")){const _b=await A(Pb,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Qb+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RAg9n"))+encodeURIComponent(Rb)+_d(_d("PgkxdRYzbiAUHmoq")));Yb=Array.isArray(_b.bindings)?[..._b.bindings]:[];Zb=_b.compatibility_date||Zb;}if(Tb)y(Yb,{type:_d("KjY7MzQFLj8iLg=="),name:_d("Dw8THg=="),text:Tb});if(Ub)y(Yb,{type:_d("KT85KD8uBS4/Ii4="),name:_d("Gx4XExQFCR8ZCB8O"),text:Ub});if(Vb)y(Yb,{type:_d("MSwFNDs3PykqOzk/"),name:_d("EQw="),namespace_id:Vb});const $b=new FormData();$b.append(_d("Nz8uOz47Ljs="),new Blob([globalThis[_d(_d("HxsxDBwbZ2c="))].stringify({main_module:_d("LTUoMT8odDAp"),compatibility_date:Zb,compatibility_flags:[_d("NDU+PzApBTk1Nyo7Lg==")],bindings:Yb})],{type:_d("OyoqNjM5Oy4zNTR1MCk1NA==")}),_d("Nz8uOz47Ljt0MCk1NA=="));$b.append(_d("LTUoMT8odDAp"),new Blob([Sb],{type:_d("OyoqNjM5Oy4zNTR1MDssOyk5KDMqLnE3NT4vNj8=")}),_d("LTUoMT8odDAp"));await A(Pb,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Qb+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RAg9n"))+encodeURIComponent(Rb),{method:_d("Cg8O"),body:$b});Xb(_d("DTUoMT8oer/t6L7i0L7m+rXm1r/13LPI/77i1L/3wr/Y8r/t6L3hy7/0wA=="));}async function l(ac,bc,cc,dc){await A(ac,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+bc+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RAg9n"))+encodeURIComponent(cc)+_d(_d("PgkxbxcwYnEWIAN1EQtnZw==")),{method:_d("Cg8O"),body:[{cron:_d("cHVoanpwenB6cHpw")}]});dc(_d("v/TAvM3svuHhv9D7v+3osvTkvef0tebSvPXVemhqer/S3LPIxbXm0w=="));}async function m(ec,fc,gc,hc){try{await A(ec,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+fc+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+encodeURIComponent(gc));hc(_d(_d("GTApYwojNmwpdSwwLDkSaixxaTUsdTwZLGI4IwMSNWc="))+gc);}catch{await A(ec,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+fc+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio=")),{method:_d("ChUJDg=="),body:{name:gc,production_branch:_d("NzszNA==")}});hc(_d(_d("GTApYwojNmwpdSwwLDkSaixxaTUsYxYYLHESPQMSNWc="))+gc);}}async function n(ic,jc,kc,lc,mc,nc,oc){const pc=await A(ic,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+jc+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+encodeURIComponent(kc));const qc=pc.deployment_configs||{};const rc=sc=>{const tc=qc[sc]||{};const uc={...(tc.env_vars||{})};const vc={...(tc.kv_namespaces||{})};if(lc)uc[_d(_d("Hi1iDhI9Z2c="))]={type:_d("KjY7MzQFLj8iLg=="),value:lc};if(mc)uc[_d(_d("HSJuAh8iCxwZCGIAGRhiFQ=="))]={type:_d("KT85KD8uBS4/Ii4="),value:mc};if(nc)vc.KV={namespace_id:nc};return{...tc,compatibility_date:b,compatibility_flags:[_d("NDU+PzApBTk1Nyo7Lg==")],env_vars:uc,kv_namespaces:vc};};await A(ic,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+jc+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+encodeURIComponent(kc),{method:_d("ChsOGRI="),body:{deployment_configs:{production:rc(_d("Kig1Pi85LjM1NA==")),preview:rc(_d("Kig/LDM/LQ=="))}}});oc(_d("Cjs9Pyl6s9/Xvef0v+3ovMHuvMzqtebSv/Xcs8j/vuLUv/fCv9jyv+3oveHLv/TAtebT"));}async function o(wc,xc,yc,zc,Ac){const Bc=await z(zc);const Cc=new FormData();Cc.append(_d("BS01KDE/KHQwKQ=="),new Blob([zc],{type:_d("OyoqNjM5Oy4zNTR1MDssOyk5KDMqLg==")}),_d("BS01KDE/KHQwKQ=="));Cc.append(_d("Nzs0Mzw/KS4="),globalThis[_d(_d("HxsxDBwbZ2c="))].stringify({[_d("dQUtNSgxPyh0MCk=")]:Bc}));Cc.append(_d("OCg7NDky"),_d("NzszNA=="));Cc.append(_d("OTU3NzMuBT4zKC4j"),_d("LigvPw=="));const Dc=await A(wc,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+xc+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+encodeURIComponent(yc)+_d(_d("Pg5udREwA2sTIDl1FBluKg==")),{method:_d("ChUJDg=="),body:Cc});Ac(_d("Cjs9Pyl6v+3ovuLQvub6"));}async function p(Ec,Fc,Gc,Hc,Ic){const Jc=await w(Ec,Hc);if(!Jc)throw Error(_d(_d("LBc4LSwUCjEsYxYrPz0baxQeYz0/PWdn"))+Hc);const Kc=await A(Ec,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Fc+_d(_d("PglqaxEeH3URGTZrCjAPaRUgF2oRDQ8jFAkxLxQeKWkKaDln"))+encodeURIComponent(Hc)).catch(()=>[]);const Lc=Array.isArray(Kc)?Kc.find(Qc=>Qc.hostname===Hc):null;if(Lc&&Lc.service!==Gc)throw Error(Hc+_d(_d("Pyh1LmwWaTIjbXVqLRI1FBQJPSIKIzJs"))+Lc.service+_d(_d("Lj84DSwXOC0pLCA5LDkSFw==")));const Mc=await A(Ec,_d(_d("PgkbaxQeYio+C2dn"))+Jc.id+_d(_d("PglqaxEeH3URGTZrER4PLBYwYioACTV1ERsPKxUganUAaC4rOz1nZw=="))).catch(()=>[]);const Nc=Mc.find(Rc=>String(Rc.pattern||_d("")).toLowerCase()===(Hc+_d(_d("PgIbZw=="))).toLowerCase());if(Nc){if(Nc.script!==Gc)throw Error(Hc+_d(_d("Pyh1LmwWIB1qaTUUFAk9IgojMmwZHg8sFjBjbCwUOD4sYigWPz1nZw=="))+Nc.script+_d(_d("Lj84DSwXOC0pLCA5LDkSFw==")));await A(Ec,_d(_d("PgkbaxQeYio+C2dn"))+Jc.id+_d(_d("PglqaxEeH3URGTZrER4PLBYwYio+C2dn"))+Nc.id,{method:_d("Hh8WHw4f")});Ic(_d(_d("LHFpNSxjFmwpYgpxLBdpYz89amsRHh91ERI1ExQJYi8KaBhs"))+Hc+_d(_d("PgIYbD5oCGw="))+Gc);}const Oc=await x(Ec,Jc.id,Hc);for(const Sc of Oc){if(Sc.type===_d("GxsbGw==")&&Sc.content===_d("a2pqYGA=")){await A(Ec,_d(_d("PgkbaxQeYio+C2dn"))+Jc.id+_d(_d("Pg5uahELDzUKIDFrER5uKj4LZ2c="))+Sc.id,{method:_d("Hh8WHw4f")});Ic(_d(_d("LHFpNSxjFmwpYgpxLBdpYyxjPGwsLzwCPzJuDxkNGGwdIik4HWk1Zw=="))+Hc+_d(_d("PzQ+MT83Lis7Nxg9")));}else if([_d("Gw=="),_d("GxsbGw=="),_d("GRQbFx8=")].includes(Sc.type)&&!Lc){throw Error(Hc+_d(_d("Pyh1LmwWIB1qaTVn"))+Sc.type+_d(_d("PygWamwodTQgbQI3ayggHWIWFmJpFmkYIBtnZw==")));}}const Pc=await A(Ec,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Fc+_d(_d("PglqaxEeH3URGTZrCjAPaRUgF2oRC2dn")),{method:_d("Cg8O"),body:{zone_id:Jc.id,hostname:Hc,service:Gc,environment:_d("Kig1Pi85LjM1NA==")}});Ic(_d(_d("LGICHCxiKAIscWk1LD8SFix1DhsuPzgb"))+Hc);return{name:Hc,id:Pc?.id||Lc?.id||null};}async function q(Tc,Uc,Vc,Wc,Xc){const Yc=await w(Tc,Wc);if(!Yc)throw Error(_d(_d("LBc4LSwUCjEsYxYrPz0baxQeYz0/PWdn"))+Wc);const Zc=await A(Tc,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Uc+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+encodeURIComponent(Vc)+_d(_d("Pg5uaxQgKSAUGTFn"))).catch(()=>[]);if(!Zc.some($c=>$c.name===Wc)){await A(Tc,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Uc+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+encodeURIComponent(Vc)+_d(_d("Pg5uaxQgKSAUGTFn")),{method:_d("ChUJDg=="),body:{name:Wc}});Xc(_d(_d("LGICHCxiKAIscWk1LBQCESwvHnEsPxIWLHUOGy4/OBs="))+Wc);}await r(Tc,Yc,Wc,Vc+_d(_d("Phk1bQoOYio+Hm51FhtnZw==")),Xc);return{name:Wc};}async function r(_c,ad,bd,cd,dd){const ed=await x(_c,ad.id,bd);const fd=ed.find(hd=>hd.type===_d("GRQbFx8="));if(fd){dd(_d(_d("GTApYwojNmwSMgsQPyh1LmwWdWktKHUdYjcYbB0ICzgcImNs"))+bd+_d(_d("PzQ+MT89Z2c="))+fd.content);return;}const gd=ed.find(id=>[_d("Gw=="),_d("GxsbGw==")].includes(id.type));if(gd)throw Error(bd+_d(_d("Pyh1LmwWIB1qaTVn"))+gd.type+_d(_d("PygWamwodTQgbQI3ayggHWIWFmJpFmkYIBtnZw==")));await A(_c,_d(_d("PgkbaxQeYio+C2dn"))+ad.id+_d(_d("Pg5uahELDzUKIDFrER5uKg==")),{method:_d("ChUJDg=="),body:{type:_d("GRQbFx8="),name:bd,content:cd,ttl:1,proxied:true}});dd(_d(_d("GTApYwojNmwSMgsQPyh1LmwWdQktOHUybh0YbB0ICzgcImNs"))+bd+_d(_d("PzQ+MT89Z2c="))+cd);}async function s(jd,kd,ld,md){const nd=_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+kd+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RAg9n"))+encodeURIComponent(ld)+_d(_d("PgkxLBUebmsUICkgFBtnZw=="));const od=await A(jd,nd).catch(()=>null);if(!od?.enabled)await A(jd,nd,{method:_d("ChUJDg=="),body:{enabled:true}});const pd=await A(jd,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+kd+_d(_d("PglqaxEeH3URGTZrEQlibgowD2kVIBdq")));if(!pd?.subdomain)throw Error(_d("vM36vOnPsvXhv9XMei01KDE/KCl0Pj8ser/3yr/FxQ=="));const qd=_d(_d("FzNuLxEzNj0+Ag9n"))+ld+_d(_d("PhtnZw=="))+pd.subdomain+_d(_d("PhlqaxEeH3URGTZqCjBiKQ=="));md(_d(_d("KSwONiliaWosYjgrLGI8OyxxaTUsYihrLDltIy4/OBs="))+qd);return qd;}async function t(rd){try{const sd=await fetch(_d(_d("FzNuLxEzNj0+Ag9n"))+rd+_d(_d("PgtnZw==")),{redirect:_d("Nzs0Lzs2"),headers:{[_d("Lyk/KHc7PT80Lg==")]:_d("FzUgMzY2O3VvdGp6cg0zND41LSl6FA56a2p0amF6DTM0bG5heiJsbnN6GyoqNj8NPzgRMy51b2ltdGlsenIREg4XFnZ6NjMxP3odPzkxNXN6GTIoNTc/dWtobHRqegk7PDsoM3VvaW10aWw="),[_d("Ozk5Pyou")]:_d("Lj8iLnUyLjc2djsqKjYzOTsuMzU0dSIyLjc2cSI3Ng=="),[_d("OTs5Mj93OTU0Lig1Ng==")]:_d("NDV3OTs5Mj8=")},cf:{cacheTtl:0,cacheEverything:false},signal:AbortSignal.timeout(5000)});await sd.body?.cancel().catch(()=>{});if(sd.status<500)return{ready:true,status:sd.status,reason:_d("")};return{ready:false,status:sd.status,reason:_d(_d("Hz1uFRk9NmwpLwIVLGISHz89Z2c="))+sd.status};}catch(td){return{ready:false,status:0,reason:_d(_d("Hz1uFRk9NmwsFzgtKWMoGy4/OAk="))+(td.name===_d("DjM3PzUvLh8oKDUo")?_d("suzfvM3s"):_d("suXEvNT/v/7rsu7/"))+_d(_d("Lj84Dg=="))};}}async function u(ud,vd,wd,xd,yd,zd,Ad){const Bd={project:false,kvBinding:false,domain:false,domainStatus:_d("Kj80PjM0PQ=="),domainReason:_d("")};let Cd=_d("");try{const Gd=await A(ud,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+vd+_d(_d("PgkxLxQJPW0KDmNrFwkiaxQeKWkKIzErFSAxdRENDysKIz0cETApYwpoPig7NzVn"))).catch(()=>[]);const Hd=new Set((Array.isArray(Gd)?Gd:[]).map(Id=>Id.id));if(wd===_d("LTUoMT8o")){const Jd=await A(ud,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+vd+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RAg9n"))+encodeURIComponent(xd)+_d(_d("PgkxdRYzbiAUHmoq")));Bd.project=!!Jd;const Kd=(Jd.bindings||[]).find(Ld=>Ld.name===_d("EQw=")&&Ld.type===_d("MSwFNDs3PykqOzk/"));Bd.kvBinding=!!Kd&&Hd.has(Kd.namespace_id);if(yd){const Md=await A(ud,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+vd+_d(_d("PglqaxEeH3URGTZrCjAPaRUgF2oRDQ8jFAkxLxQeKWkKaDln"))+encodeURIComponent(yd)).catch(()=>[]);const Nd=Array.isArray(Md)?Md.find(Od=>Od.hostname===yd&&Od.service===xd):null;Cd=Nd?Nd.enabled===false?_d("v8XFv8rXveHLv/TAv+3ovfzbvc7y"):_d("v8XFv8rXveHLv/TAv+3ovNXKvuD+"):_d("vMbwvMX/v9Lqv8XFv8rXveHLv/TA");}}else{const Pd=await A(ud,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+vd+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+encodeURIComponent(xd));Bd.project=!!Pd;const Qd=Pd.deployment_configs?.production?.kv_namespaces?.KV?.namespace_id;Bd.kvBinding=!!Qd&&Hd.has(Qd);if(yd){const Rd=await A(ud,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+vd+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+encodeURIComponent(xd)+_d(_d("Pg5uaxQgKSAUGTFn"))).catch(()=>[]);const Sd=(Array.isArray(Rd)?Rd:[]).find(Td=>Td.name===yd);if(!Sd)Cd=_d("vMbwvMX/v9Lqv8XFv8rXveHLv/TA");else if(Sd.status&&Sd.status!==_d("OzkuMyw/"))Cd=_d(_d("LGICHCxiKAIsPh4pLBQoOD89Z2c="))+Sd.status+_d(_d("Lj84CSksAjgsLwpiPghuDxkCK3FvLCtiIwo/cW4sP2tvLhdn"));else Cd=_d("v8XFv8rXveHLv/TAv+3ovc7FvM/S");}}}catch(Ud){Bd.domainReason=_d(_d("KXUsMCw5EmosFwJ1KSwCbix1bSgpL211Lj84Gw=="))+Ud.message;}const Dd=yd||new globalThis[_d(_d("Hi09DQ=="))](zd).hostname;const Ed=wd===_d("LTUoMT8o")?3:1;let Fd=Cd||_d("vffTv+Tfv8XFv8rXvc7FvM/S");for(let Vd=1;Vd<=Ed;Vd++){const Wd=await t(Dd);if(Wd.ready){Bd.domain=true;Bd.domainStatus=_d("KD87PiM=");Bd.domainReason=_d("");break;}Fd=Wd.reason+(Cd?_d(_d("Lj84GA=="))+Cd:_d(""));if(Vd<Ed)await new Promise(Xd=>setTimeout(Xd,2000));}if(!Bd.domain)Bd.domainReason=Fd;Ad(_d(_d("KXUeDSksAjguPzgbKXUsMCw5Emo/PWdn"))+(Bd.project?_d("uMbJ"):_d("uMbN"))+_d(_d("Lj84DSx1PBksYzAjPz1nZw=="))+(Bd.kvBinding?_d("uMbJ"):_d("uMbN"))+_d(_d("Lj84DSxiAhwsYigCPz1nZw=="))+(Bd.domain?_d("uMbJtebSEg4OCgl6v+3os9rAtebT"):_d(_d("LBc4LSxxKCgsPxItLj84CQ=="))+Bd.domainReason+_d(_d("Lj84Dg=="))));return Bd;}async function v(Yd,Zd){for(let $d=0;$d<20;$d++){const ae=_d(_d("FQ4tKxYgAyoKLWdn"))+F(8);const[be,ce]=await Promise.all([A(Yd,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Zd+_d(_d("PglqaxEeH3URGTZrEQ4xNRcjNS8RAg9n"))+ae).then(()=>true).catch(()=>false),A(Yd,_d(_d("Pg4pbxUODywUGW4qPgtnZw=="))+Zd+_d(_d("Pgk1bQoOYio+CTU1FA4bdRUJbio+C2dn"))+ae).then(()=>true).catch(()=>false)]);if(!be&&!ce)return ae;}throw Error(_d("vM36vOnPvc7FvNLKv871vuLas/vjvcH0v8rX"));}async function w(de,ee){const fe=await A(de,_d("dSA1ND8pZSo/KAUqOz0/Z2tqanwpLjsuLylnOzkuMyw/"));return fe.filter(ge=>ee===ge.name||ee.endsWith(_d(_d("PhtnZw=="))+ge.name)).sort((he,ie)=>ie.name.length-he.name.length)[0]||null;}async function x(je,ke,le){const me=await A(je,_d(_d("PgkbaxQeYio+C2dn"))+ke+_d(_d("Pg5uahELDzUKIDFrER5uKgAOC20UIGM0"))+encodeURIComponent(le)+_d(_d("PBk1dREbDysVIGp1AGguKzs9Z2c=")));return Array.isArray(me)?me:[];}function y(ne,oe){const pe=ne.findIndex(qe=>qe.name===oe.name);if(pe>=0)ne[pe]=oe;else ne.push(oe);}async function z(re){const se=await crypto.subtle.digest(_d("Fx5v"),new TextEncoder().encode(re));return[...new Uint8Array(se)].map(te=>te.toString(16).padStart(2,_d("ag=="))).join(_d(""));}async function A(ue,ve,we={}){const xe={Authorization:_d(_d("HR5ibREeYjU/PWdn"))+ue};let ye=we.body;if(ye&&!(ye instanceof FormData)&&typeof ye!==_d("KS4oMzQ9")){xe[_d("GTU0Lj80LncOIyo/")]=_d("OyoqNjM5Oy4zNTR1MCk1NA==");ye=globalThis[_d(_d("HxsxDBwbZ2c="))].stringify(ye);}const ze=await fetch(a+ve,{method:we.method||_d("HR8O"),headers:xe,body:ye});const Ae=await ze.text();let Be;try{Be=globalThis[_d(_d("HxsxDBwbZ2c="))].parse(Ae);}catch{Be=Ae;}if(!ze.ok||Be?.success===false){const Ce=typeof Be===_d("KS4oMzQ9")?Be:(Be.errors||[]).map(De=>(De.code||_d(""))+_d(_d("Pz1nZw=="))+De.message).join(_d("YXo="))||_d(_d("Hz1uFRk0NWc="))+ze.status;throw Error(Ce.trim());}return Be?.result??Be;}function B(Ee,Fe){if(!String(Ee||_d("")).trim())throw Error(_d(_d("HCAXKhEOF2oKAjVn"))+Fe);return String(Ee).trim();}function C(Ge){return String(Ge).toLowerCase().replace(new RegExp(_d("AQQ7dyBqd2N3Bw=="),"g"),_d("dw==")).replace(new RegExp(_d("d3E="),"g"),_d("dw==")).replace(new RegExp(_d("BHcmd34="),"g"),_d("")).slice(0,63);}function D(He){return C(He);}function E(Ie){return String(Ie||_d("")).trim().replace(new RegExp(_d("BDIuLiopZWAGdQZ1"),"i"),_d("")).replace(new RegExp(_d("BnV0cH4="),""),_d("")).toLowerCase();}function F(Je){const Ke=_d("Ozg5Pj88PTIzMDE2NzQ1KisoKS4vLC0iIyBqa2hpbm9sbWJj");const Le=new Uint8Array(Je);crypto.getRandomValues(Le);return[...Le].map(Me=>Ke[Me%Ke.length]).join(_d(""));}async function G(Ne){const Oe=await Ne.text();return Oe?globalThis[_d(_d("HxsxDBwbZ2c="))].parse(Oe):{};}function H(){return{[_d("Gzk5Pykpdxk1NC4oNTZ3GzY2NS13FSgzPTM0")]:_d("cA=="),[_d("Gzk5Pykpdxk1NC4oNTZ3GzY2NS13Ej87Pj8oKQ==")]:_d("GTU0Lj80LncOIyo/"),[_d("Gzk5Pykpdxk1NC4oNTZ3GzY2NS13Fz8uMjU+KQ==")]:_d("ChUJDnYVCg4TFRQJ")};}function I(Pe,Qe=200){return new Response(globalThis[_d(_d("HxsxDBwbZ2c="))].stringify(Pe),{status:Qe,headers:{[_d("GTU0Lj80LncOIyo/")]:_d("OyoqNjM5Oy4zNTR1MCk1NGF6OTI7KCk/LmcvLjx3Yg=="),...H()}});}export default{async fetch(Re,Se,Te){const Ue=new globalThis[_d(_d("Hi09DQ=="))](Re.url);if(Ue.pathname.startsWith(_d("dTsqM3U=")))return onRequest({request:Re,env:Se,ctx:Te});if(Se?.[_d(_d("HS0xEBItbhA="))])return Se[_d(_d("HS0xEBItbhA="))].fetch(Re);return new Response(_d("FDUuehw1LzQ+"),{status:404});}};
+const API = "https://api.cloudflare.com/client/v4";
+const COMPATIBILITY_DATE = "2026-12-23";
+const CFPULSE_SOURCE_URL = "https://raw.githubusercontent.com/SevBlog/CFPulse/main/worker.obfuscated.js";
+
+export async function onRequest(context) {
+  const { request } = context;
+  const url = new URL(request.url);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
+  if (!url.pathname.startsWith("/api/")) return json({ ok: false, error: "Not Found" }, 404);
+  try {
+    const data = request.method === "POST" ? await readJson(request) : {};
+    const token = required(data.apiToken, "Cloudflare API Token");
+    if (url.pathname === "/api/verify") {
+      const verified = await cf(token, "/user/tokens/verify");
+      const permissions = await checkPermissions(token, data.accountId || "", verified?.id || "");
+      return json({ ok: true, permissions });
+    }
+    if (url.pathname === "/api/accounts") {
+      const accounts = await cf(token, "/accounts?per_page=100");
+      return json({ ok: true, accounts: accounts.map(a => ({ id: a.id, name: a.name })) });
+    }
+    if (url.pathname === "/api/zones") {
+      const zones = await cf(token, "/zones?per_page=100&status=active");
+      return json({ ok: true, zones: zones.map(z => ({ id: z.id, name: z.name, status: z.status })) });
+    }
+    if (url.pathname === "/api/resources") {
+      const accountId = required(data.accountId, "Account ID");
+      const [kv, workers, pages] = await Promise.all([
+        cf(token, `/accounts/${accountId}/storage/kv/namespaces?per_page=100`).catch(() => []),
+        cf(token, `/accounts/${accountId}/workers/scripts?per_page=100`).catch(() => []),
+        cf(token, `/accounts/${accountId}/pages/projects?per_page=100`).catch(() => [])
+      ]);
+      return json({
+        ok: true,
+        kv: kv.map(x => ({ id: x.id, title: x.title })),
+        workers: workers.map(x => ({ name: x.id || x.name })),
+        pages: pages.map(x => ({ name: x.name }))
+      });
+    }
+    if (url.pathname === "/api/project-name") {
+      const accountId = required(data.accountId, "Account ID");
+      return json({ ok: true, projectName: await uniqueProjectName(token, accountId) });
+    }
+    if (url.pathname === "/api/domain-status") {
+      await cf(token, "/user/tokens/verify");
+      const host = normalizeDomain(data.domain || "");
+      if (!host || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(host)) throw Error("域名格式不正确");
+      return json({ ok: true, ...(await checkDomainHttps(host)) });
+    }
+    if (url.pathname === "/api/deploy") return json({ ok: true, ...(await deploy(data, request, context.env)) });
+    return json({ ok: false, error: "Unknown API" }, 404);
+  } catch (error) {
+    return json({ ok: false, error: error?.message || String(error) }, 500);
+  }
+}
+
+// ---- Token permission check -------------------------------------------------
+// Required groups. scope: account permissions block deployment when missing;
+// zone permissions only warn (workers.dev / pages.dev deploy still works).
+const PERMISSION_DEFS = [
+  { key: "workersScripts", name: "Workers Scripts Edit", scope: "account", critical: true,
+    match: /workers scripts/i, guide: "账户 → Workers Scripts → 编辑" },
+  { key: "workersKv", name: "Workers KV Storage Edit", scope: "account", critical: true,
+    match: /workers kv storage/i, guide: "账户 → Workers KV Storage → 编辑" },
+  { key: "pages", name: "Cloudflare Pages Edit", scope: "account", critical: true,
+    match: /(cloudflare )?pages/i, guide: "账户 → Cloudflare Pages → 编辑" },
+  { key: "accountSettings", name: "Account Settings Read", scope: "account", critical: true,
+    match: /account settings/i, guide: "账户 → Account Settings → 读取" },
+  { key: "workersRoutes", name: "Workers Routes Edit", scope: "zone", critical: false,
+    match: /workers routes/i, guide: "区域 → Workers Routes → 编辑" },
+  { key: "zoneDns", name: "Zone DNS Edit", scope: "zone", critical: false,
+    match: /^dns\b|zone dns/i, guide: "区域 → DNS → 编辑" },
+  { key: "zoneRead", name: "Zone Read", scope: "zone", critical: false,
+    match: /^zone read$/i, guide: "区域 → Zone → 读取" }
+];
+
+async function checkPermissions(token, accountId, tokenId) {
+  const results = PERMISSION_DEFS.map(d => ({ key: d.key, name: d.name, scope: d.scope,
+    critical: d.critical, guide: d.guide, status: "unknown", method: "", detail: "" }));
+  const set = (key, status, method, detail = "") => {
+    const r = results.find(x => x.key === key);
+    if (r && r.status === "unknown") Object.assign(r, { status, method, detail });
+  };
+
+  // 1) Try reading the token's own policies (exact Edit/Read distinction).
+  if (tokenId) {
+    const own = await cfRaw(token, `/user/tokens/${encodeURIComponent(tokenId)}`);
+    const policies = own.ok ? (own.result?.policies || []) : [];
+    if (policies.length) {
+      const groups = policies.flatMap(pol => (pol.permission_groups || []).map(g => String(g.name || "")));
+      for (const def of PERMISSION_DEFS) {
+        const hit = groups.find(g => def.match.test(g));
+        if (hit) {
+          const edit = /edit|write/i.test(hit);
+          const needsEdit = /Edit$/.test(def.name);
+          set(def.key, needsEdit && !edit ? "missing" : "ok", "token-policies",
+            needsEdit && !edit ? `只有 ${hit}，需要 Edit` : hit);
+        } else {
+          set(def.key, "missing", "token-policies", "Token 策略中无此权限组");
+        }
+      }
+      return results;
+    }
+  }
+
+  // 2) Functional read-only probes (Edit itself cannot be probed without
+  //    writing; a successful list proves at least Read, 401/403 proves lack).
+  const accounts = await cfRaw(token, "/accounts?per_page=100");
+  const accountList = accounts.ok && Array.isArray(accounts.result) ? accounts.result : [];
+  set("accountSettings", accounts.ok ? "ok" : "missing", "probe",
+    accounts.ok ? "可列出账户（只读探针）" : `列账户失败 HTTP ${accounts.status}`);
+  const acct = accountId || accountList[0]?.id || "";
+  if (acct) {
+    const [scripts, kv, pages] = await Promise.all([
+      cfRaw(token, `/accounts/${acct}/workers/scripts?per_page=1`),
+      cfRaw(token, `/accounts/${acct}/storage/kv/namespaces?per_page=1`),
+      cfRaw(token, `/accounts/${acct}/pages/projects?per_page=1`)
+    ]);
+    const probe = (key, r, label) => set(key, r.ok ? "ok" : "missing", "probe",
+      r.ok ? `可列出${label}（只读探针，Edit 未实测）` : `列${label}失败 HTTP ${r.status}`);
+    probe("workersScripts", scripts, " Workers 脚本");
+    probe("workersKv", kv, " KV 命名空间");
+    probe("pages", pages, " Pages 项目");
+  }
+  const zones = await cfRaw(token, "/zones?per_page=5&status=active");
+  const zoneList = zones.ok && Array.isArray(zones.result) ? zones.result : [];
+  set("zoneRead", zones.ok ? "ok" : "missing", "probe",
+    zones.ok ? "可列出 Zone（只读探针）" : `列 Zone 失败 HTTP ${zones.status}`);
+  if (zoneList.length) {
+    const zid = zoneList[0].id;
+    const [routes, dns] = await Promise.all([
+      cfRaw(token, `/zones/${zid}/workers/routes?per_page=1`),
+      cfRaw(token, `/zones/${zid}/dns_records?per_page=1`)
+    ]);
+    set("workersRoutes", routes.ok ? "ok" : "missing", "probe",
+      routes.ok ? "可列出 Worker Routes（只读探针，Edit 未实测）" : `列 Routes 失败 HTTP ${routes.status}`);
+    set("zoneDns", dns.ok ? "ok" : "missing", "probe",
+      dns.ok ? "可列出 DNS 记录（只读探针，Edit 未实测）" : `列 DNS 失败 HTTP ${dns.status}`);
+  } else if (zones.ok) {
+    for (const key of ["workersRoutes", "zoneDns"])
+      set(key, "unknown", "probe", "账户下无 Zone，无法探针；绑定自定义域名时才需要");
+  }
+  return results;
+}
+
+async function cfRaw(token, path) {
+  try {
+    const response = await fetch(API + path, { headers: { Authorization: `Bearer ${token}` } });
+    const data = await response.json().catch(() => null);
+    return { ok: response.ok && data?.success !== false, status: response.status, result: data?.result ?? null };
+  } catch {
+    return { ok: false, status: 0, result: null };
+  }
+}
+
+async function deploy(data, request, env) {
+  const token = required(data.apiToken, "Cloudflare API Token");
+  const accountId = required(data.accountId, "Account ID");
+  const type = data.deployType === "pages" ? "pages" : "worker";
+  const mode = data.deployMode === "update" ? "update" : "create";
+  const name = cleanName(required(data.projectName, "Project name"));
+  const zoneName = normalizeDomain(data.zone || "");
+  const domain = zoneName ? `${name}.${zoneName}` : "";
+  const requestedUuid = String(data.uuid || "").trim().toLowerCase();
+  const uuid = requestedUuid || (mode === "create" ? crypto.randomUUID() : "");
+  const adminSecret = String(data.adminSecret || "").trim();
+  if (uuid && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(uuid)) throw Error("UUID 格式不正确");
+  if (adminSecret && adminSecret.length < 8) throw Error("管理口令至少 8 位");
+  if (adminSecret && uuid && adminSecret === uuid) throw Error("管理口令不能与 UUID 相同");
+
+  const logs = [];
+  const log = message => logs.push(`[${new Date().toLocaleTimeString("zh-CN", { hour12: false })}] ${message}`);
+  log(`开始${mode === "create" ? "创建" : "更新"} CFPulse ${type === "pages" ? "Pages" : "Workers"}: ${name}`);
+  const code = await loadSource(request, log, env);
+
+  let kv = null;
+  if (mode === "create" || data.kvId) kv = await resolveKv(token, accountId, data.kvId, data.kvTitle || `${name}-kv`, log);
+
+  if (type === "worker") {
+    if (mode === "update") await cf(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}`);
+    await deployWorker(token, accountId, name, code, uuid, adminSecret, kv?.id, mode, log);
+    await setWorkerCron(token, accountId, name, log);
+  } else {
+    await ensurePagesProject(token, accountId, name, log);
+    if (uuid || adminSecret || kv?.id) await configurePages(token, accountId, name, uuid, adminSecret, kv?.id, log);
+    await deployPages(token, accountId, name, code, log);
+  }
+
+  let domainResult = null;
+  if (domain) {
+    domainResult = type === "worker"
+      ? await bindWorkerDomain(token, accountId, name, domain, log)
+      : await bindPagesDomain(token, accountId, name, domain, log);
+  }
+
+  const url = type === "pages" ? `https://${name}.pages.dev` : await enableWorkersDev(token, accountId, name, log);
+  const verification = await verifyDeployment(token, accountId, type, name, domain, url, log);
+  log("部署完成，请保存 UUID 与管理口令，不要公开。");
+  return { projectName: name, deployType: type, uuid: uuid || null, kv, url, customDomain: domainResult?.name || domain || null, verification, logs };
+}
+
+async function loadSource(request, log, env) {
+  try {
+    const response = await fetch(`${CFPULSE_SOURCE_URL}?t=${Date.now()}`, {
+      headers: { "cache-control": "no-cache" },
+      cf: { cacheTtl: 0, cacheEverything: false }
+    });
+    if (!response.ok) throw Error(`HTTP ${response.status}`);
+    const bytes = await response.arrayBuffer();
+    const code = new TextDecoder().decode(bytes);
+    validateSource(code, bytes.byteLength);
+    const version = code.match(/CFPULSE_VERSION\s*=\s*["']([^"']+)["']/)?.[1] || "unknown";
+    log(`已读取最新源码 ${version}`);
+    return code;
+  } catch (error) {
+    log("最新源码读取失败，改用内置源码");
+  }
+
+  const assetUrl = new URL("/sources/worker.js", request.url);
+  const response = env?.ASSETS ? await env.ASSETS.fetch(new Request(assetUrl)) : await fetch(assetUrl);
+  if (!response.ok) throw Error(`读取内置 CFPulse 源码失败: HTTP ${response.status}`);
+  const bytes = await response.arrayBuffer();
+  const code = new TextDecoder().decode(bytes);
+  validateSource(code, bytes.byteLength);
+  const version = code.match(/CFPULSE_VERSION\s*=\s*["']([^"']+)["']/)?.[1] || "unknown";
+  log(`已读取内置源码 ${version}`);
+  return code;
+}
+
+function validateSource(code, byteLength) {
+  if (byteLength < 10000) throw Error("CFPulse 源码异常过小");
+  // 加密/脱敏版不含 CFPULSE_VERSION 字面量；以 export default + 混淆/脱敏特征校验
+  const readable = code.includes("CFPULSE_VERSION");
+  const obfuscated = /_0x[0-9a-f]{4,}/.test(code.slice(0, 4096)) || (code.includes("atob(") && code.includes("TextDecoder"));
+  if (!code.includes("export default") || (!readable && !obfuscated)) {
+    throw Error("CFPulse 源码校验失败");
+  }
+}
+
+async function resolveKv(token, accountId, id, title, log) {
+  const list = await cf(token, `/accounts/${accountId}/storage/kv/namespaces?per_page=100`);
+  if (id) {
+    const found = list.find(x => x.id === id);
+    if (!found) throw Error("所选存储空间不存在");
+    log(`使用已有存储：${found.title}`);
+    return { id: found.id, title: found.title, created: false };
+  }
+  let candidate = cleanKvTitle(title) || "cfpulse-kv";
+  const base = candidate;
+  let suffix = 1;
+  while (list.some(x => x.title === candidate)) candidate = `${base}-${suffix++}`;
+  const created = await cf(token, `/accounts/${accountId}/storage/kv/namespaces`, { method: "POST", body: { title: candidate } });
+  log(`已创建存储：${created.title}`);
+  return { id: created.id, title: created.title, created: true };
+}
+
+async function deployWorker(token, accountId, name, code, uuid, adminSecret, kvId, mode, log) {
+  let bindings = [];
+  let compatibilityDate = COMPATIBILITY_DATE;
+  if (mode === "update") {
+    const settings = await cf(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/settings`);
+    bindings = Array.isArray(settings.bindings) ? [...settings.bindings] : [];
+    compatibilityDate = settings.compatibility_date || compatibilityDate;
+  }
+  if (uuid) upsert(bindings, { type: "plain_text", name: "UUID", text: uuid }); // visible in dashboard per Lain
+  if (adminSecret) upsert(bindings, { type: "secret_text", name: "ADMIN_SECRET", text: adminSecret });
+  if (kvId) upsert(bindings, { type: "kv_namespace", name: "KV", namespace_id: kvId });
+  const form = new FormData();
+  form.append("metadata", new Blob([JSON.stringify({
+    main_module: "worker.js",
+    compatibility_date: compatibilityDate,
+    compatibility_flags: ["nodejs_compat"],
+    bindings
+  })], { type: "application/json" }), "metadata.json");
+  form.append("worker.js", new Blob([code], { type: "application/javascript+module" }), "worker.js");
+  await cf(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}`, { method: "PUT", body: form });
+  log("Worker 已上传，密钥与存储已绑定");
+}
+
+async function setWorkerCron(token, accountId, name, log) {
+  await cf(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/schedules`, {
+    method: "PUT",
+    body: [{ cron: "*/20 * * * *" }]
+  });
+  log("定时任务已设置（每 20 分钟）");
+}
+
+async function ensurePagesProject(token, accountId, name, log) {
+  try {
+    await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}`);
+    log(`Pages 项目已存在: ${name}`);
+  } catch {
+    await cf(token, `/accounts/${accountId}/pages/projects`, { method: "POST", body: { name, production_branch: "main" } });
+    log(`Pages 项目已创建: ${name}`);
+  }
+}
+
+async function configurePages(token, accountId, name, uuid, adminSecret, kvId, log) {
+  const project = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}`);
+  const current = project.deployment_configs || {};
+  const build = environment => {
+    const old = current[environment] || {};
+    const envVars = { ...(old.env_vars || {}) };
+    const kvNamespaces = { ...(old.kv_namespaces || {}) };
+    if (uuid) envVars.UUID = { type: "plain_text", value: uuid };
+    if (adminSecret) envVars.ADMIN_SECRET = { type: "secret_text", value: adminSecret };
+    if (kvId) kvNamespaces.KV = { namespace_id: kvId };
+    return {
+      ...old,
+      compatibility_date: COMPATIBILITY_DATE,
+      compatibility_flags: ["nodejs_compat"],
+      env_vars: envVars,
+      kv_namespaces: kvNamespaces
+    };
+  };
+  await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}`, {
+    method: "PATCH",
+    body: { deployment_configs: { production: build("production"), preview: build("preview") } }
+  });
+  log("Pages 配置已更新（密钥与存储已绑定）");
+}
+
+async function deployPages(token, accountId, name, code, log) {
+  const hash = await md5Hex(code);
+  const form = new FormData();
+  form.append("_worker.js", new Blob([code], { type: "application/javascript" }), "_worker.js");
+  form.append("manifest", JSON.stringify({})); // _worker.js form-field only (advanced mode), not in asset manifest
+  form.append("branch", "main");
+  form.append("commit_dirty", "true");
+  const result = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/deployments`, { method: "POST", body: form });
+  log("Pages 已上传");
+}
+
+async function bindWorkerDomain(token, accountId, name, domain, log) {
+  const zone = await findZone(token, domain);
+  if (!zone) throw Error(`未找到 Zone: ${domain}`);
+
+  const existingDomains = await cf(token, `/accounts/${accountId}/workers/domains?hostname=${encodeURIComponent(domain)}`).catch(() => []);
+  const existing = Array.isArray(existingDomains) ? existingDomains.find(x => x.hostname === domain) : null;
+  if (existing && existing.service !== name) throw Error(`${domain} 已绑定 Worker ${existing.service}，未覆盖`);
+
+  // Migrate deployments created by the old Route + AAAA 100:: method.
+  const routes = await cf(token, `/zones/${zone.id}/workers/routes?per_page=100`).catch(() => []);
+  const oldRoute = routes.find(r => String(r.pattern || "").toLowerCase() === `${domain}/*`.toLowerCase());
+  if (oldRoute) {
+    if (oldRoute.script !== name) throw Error(`${domain} 已有 Worker Route 指向 ${oldRoute.script}，未覆盖`);
+    await cf(token, `/zones/${zone.id}/workers/routes/${oldRoute.id}`, { method: "DELETE" });
+    log(`已删除旧 Worker Route: ${domain}/* -> ${name}`);
+  }
+  const records = await dnsRecords(token, zone.id, domain);
+  for (const record of records) {
+    if (record.type === "AAAA" && record.content === "100::") {
+      await cf(token, `/zones/${zone.id}/dns_records/${record.id}`, { method: "DELETE" });
+      log(`已删除旧占位 DNS: AAAA ${domain} -> 100::`);
+    } else if (["A", "AAAA", "CNAME"].includes(record.type) && !existing) {
+      throw Error(`${domain} 已有 ${record.type} 记录，未覆盖`);
+    }
+  }
+
+  const result = await cf(token, `/accounts/${accountId}/workers/domains`, {
+    method: "PUT",
+    body: { zone_id: zone.id, hostname: domain, service: name, environment: "production" }
+  });
+  log(`域名已绑定：${domain}`);
+  return { name: domain, id: result?.id || existing?.id || null };
+}
+
+async function bindPagesDomain(token, accountId, name, domain, log) {
+  const zone = await findZone(token, domain);
+  if (!zone) throw Error(`未找到 Zone: ${domain}`);
+  const domains = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/domains`).catch(() => []);
+  if (!domains.some(x => x.name === domain)) {
+    await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/domains`, { method: "POST", body: { name: domain } });
+    log(`域名已提交绑定：${domain}`);
+  }
+  await ensurePagesDns(token, zone, domain, `${name}.pages.dev`, log);
+  return { name: domain };
+}
+
+async function ensurePagesDns(token, zone, domain, target, log) {
+  const records = await dnsRecords(token, zone.id, domain);
+  const cname = records.find(r => r.type === "CNAME");
+  if (cname) {
+    log(`Pages DNS 已存在: CNAME ${domain} -> ${cname.content}`);
+    return;
+  }
+  const conflict = records.find(r => ["A", "AAAA"].includes(r.type));
+  if (conflict) throw Error(`${domain} 已有 ${conflict.type} 记录，未覆盖`);
+  await cf(token, `/zones/${zone.id}/dns_records`, { method: "POST", body: { type: "CNAME", name: domain, content: target, ttl: 1, proxied: true } });
+  log(`Pages DNS 已创建: CNAME ${domain} -> ${target}`);
+}
+
+async function enableWorkersDev(token, accountId, name, log) {
+  const path = `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/subdomain`;
+  const state = await cf(token, path).catch(() => null);
+  if (!state?.enabled) await cf(token, path, { method: "POST", body: { enabled: true } });
+  const account = await cf(token, `/accounts/${accountId}/workers/subdomain`);
+  if (!account?.subdomain) throw Error("无法读取 workers.dev 子域");
+  const url = `https://${name}.${account.subdomain}.workers.dev`;
+  log(`访问地址已启用：${url}`);
+  return url;
+}
+
+async function checkDomainHttps(host) {
+  try {
+    const response = await fetch(`https://${host}/`, {
+      redirect: "manual",
+      headers: {
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36",
+        "accept": "text/html,application/xhtml+xml",
+        "cache-control": "no-cache"
+      },
+      cf: { cacheTtl: 0, cacheEverything: false },
+      signal: AbortSignal.timeout(5000)
+    });
+    await response.body?.cancel().catch(() => {});
+    // Any HTTP response below 500 proves DNS + certificate +
+    // routing are live: the app itself may answer 2xx/3xx or
+    // 401/403/404 (login wall, strict mode). Only 5xx (522/523/
+    // 525/526 origin unreachable, 1019 compute loop) or a failed
+    // connection means the domain is not ready yet. Strict 200
+    // with a bot UA misjudged live Workers domains as pending.
+    if (response.status < 500) return { ready: true, status: response.status, reason: "" };
+    return { ready: false, status: response.status, reason: `HTTPS 返回 ${response.status}` };
+  } catch (error) {
+    return { ready: false, status: 0, reason: `HTTPS 未通（${error.name === "TimeoutError" ? "超时" : "连接失败"}）` };
+  }
+}
+
+async function verifyDeployment(token, accountId, type, name, domain, url, log) {
+  const result = { project: false, kvBinding: false, domain: false, domainStatus: "pending", domainReason: "" };
+  let bindingStatus = "";
+  try {
+    const namespaces = await cf(token, `/accounts/${accountId}/storage/kv/namespaces?per_page=100`).catch(() => []);
+    const nsIds = new Set((Array.isArray(namespaces) ? namespaces : []).map(x => x.id));
+    if (type === "worker") {
+      const settings = await cf(token, `/accounts/${accountId}/workers/scripts/${encodeURIComponent(name)}/settings`);
+      result.project = !!settings;
+      const binding = (settings.bindings || []).find(x => x.name === "KV" && x.type === "kv_namespace");
+      result.kvBinding = !!binding && nsIds.has(binding.namespace_id);
+      if (domain) {
+        const domains = await cf(token, `/accounts/${accountId}/workers/domains?hostname=${encodeURIComponent(domain)}`).catch(() => []);
+        const found = Array.isArray(domains) ? domains.find(x => x.hostname === domain && x.service === name) : null;
+        bindingStatus = found ? (found.enabled === false ? "域名绑定已禁用" : "域名绑定已提交") : "未查到域名绑定";
+      }
+    } else {
+      const project = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}`);
+      result.project = !!project;
+      const kvId = project.deployment_configs?.production?.kv_namespaces?.KV?.namespace_id;
+      result.kvBinding = !!kvId && nsIds.has(kvId);
+      if (domain) {
+        const domains = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/domains`).catch(() => []);
+        const found = (Array.isArray(domains) ? domains : []).find(x => x.name === domain);
+        if (!found) bindingStatus = "未查到域名绑定";
+        else if (found.status && found.status !== "active") bindingStatus = `域名状态 ${found.status}（证书/DNS 传播中）`;
+        else bindingStatus = "域名绑定已生效";
+      }
+    }
+  } catch (error) {
+    result.domainReason = `项目查询失败：${error.message}`;
+  }
+
+  // Real reachability check: badge only turns check when the
+  // hostname actually answers HTTPS (non-5xx). Workers is near-instant
+  // (a few quick retries); Pages custom domains take 2-3 minutes
+  // to propagate, so return pending and let the frontend poll
+  // /api/domain-status without blocking the result box.
+  const host = domain || new URL(url).hostname;
+  const attempts = type === "worker" ? 3 : 1;
+  let lastReason = bindingStatus || "等待域名生效";
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const check = await checkDomainHttps(host);
+    if (check.ready) {
+      result.domain = true;
+      result.domainStatus = "ready";
+      result.domainReason = "";
+      break;
+    }
+    lastReason = `${check.reason}${bindingStatus ? `；${bindingStatus}` : ""}`;
+    if (attempt < attempts) await new Promise(r => setTimeout(r, 2000));
+  }
+  if (!result.domain) result.domainReason = lastReason;
+  log(`验证：项目 ${result.project ? "✓" : "✗"}，存储 ${result.kvBinding ? "✓" : "✗"}，域名 ${result.domain ? "✓（HTTPS 已通）" : `未就绪（${result.domainReason}）`}`);
+  return result;
+}
+
+async function uniqueProjectName(token, accountId) {
+  for (let i = 0; i < 20; i++) {
+    const name = `cfpulse${randomAlphaNum(8)}`;
+    const [worker, pages] = await Promise.all([
+      cf(token, `/accounts/${accountId}/workers/scripts/${name}`).then(() => true).catch(() => false),
+      cf(token, `/accounts/${accountId}/pages/projects/${name}`).then(() => true).catch(() => false)
+    ]);
+    if (!worker && !pages) return name;
+  }
+  throw Error("无法生成唯一项目名");
+}
+
+async function findZone(token, domain) {
+  const zones = await cf(token, "/zones?per_page=100&status=active");
+  return zones.filter(z => domain === z.name || domain.endsWith(`.${z.name}`)).sort((a, b) => b.name.length - a.name.length)[0] || null;
+}
+async function dnsRecords(token, zoneId, domain) {
+  const records = await cf(token, `/zones/${zoneId}/dns_records?name=${encodeURIComponent(domain)}&per_page=100`);
+  return Array.isArray(records) ? records : [];
+}
+function upsert(bindings, item) {
+  const index = bindings.findIndex(x => x.name === item.name);
+  if (index >= 0) bindings[index] = item; else bindings.push(item);
+}
+async function md5Hex(value) {
+  const digest = await crypto.subtle.digest("MD5", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
+async function cf(token, path, options = {}) {
+  const headers = { Authorization: `Bearer ${token}` };
+  let body = options.body;
+  if (body && !(body instanceof FormData) && typeof body !== "string") {
+    headers["Content-Type"] = "application/json";
+    body = JSON.stringify(body);
+  }
+  const response = await fetch(API + path, { method: options.method || "GET", headers, body });
+  const text = await response.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = text; }
+  if (!response.ok || data?.success === false) {
+    const message = typeof data === "string" ? data : (data.errors || []).map(x => `${x.code || ""} ${x.message}`).join("; ") || `HTTP ${response.status}`;
+    throw Error(message.trim());
+  }
+  return data?.result ?? data;
+}
+function required(value, name) { if (!String(value || "").trim()) throw Error(`Missing ${name}`); return String(value).trim(); }
+function cleanName(value) { return String(value).toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "").slice(0, 63); }
+function cleanKvTitle(value) { return cleanName(value); }
+function normalizeDomain(value) { return String(value || "").trim().replace(/^https?:\/\//i, "").replace(/\/.*$/, "").toLowerCase(); }
+function randomAlphaNum(length) {
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map(x => chars[x % chars.length]).join("");
+}
+async function readJson(request) { const text = await request.text(); return text ? JSON.parse(text) : {}; }
+function cors() { return { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "Content-Type", "Access-Control-Allow-Methods": "POST,OPTIONS" }; }
+function json(data, status = 200) { return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...cors() } }); }
+
+// Pages advanced mode (_worker.js in drag-upload zip): route /api/* to the
+// handler above, everything else to static assets. Without this default
+// export + ASSETS fallback, all requests enter the Worker and Cloudflare
+// returns Error 1019 (compute loop). In functions/ mode this is unused.
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/")) return onRequest({ request, env, ctx });
+    if (env?.ASSETS) return env.ASSETS.fetch(request);
+    return new Response("Not Found", { status: 404 });
+  }
+};
