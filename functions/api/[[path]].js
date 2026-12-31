@@ -324,7 +324,7 @@ async function deployPages(token, accountId, name, code, log) {
   const hash = await md5Hex(code);
   const form = new FormData();
   form.append("_worker.js", new Blob([code], { type: "application/javascript" }), "_worker.js");
-  form.append("manifest", JSON.stringify({ "/_worker.js": hash }));
+  form.append("manifest", JSON.stringify({})); // _worker.js form-field only (advanced mode), not in asset manifest
   form.append("branch", "main");
   form.append("commit_dirty", "true");
   const result = await cf(token, `/accounts/${accountId}/pages/projects/${encodeURIComponent(name)}/deployments`, { method: "POST", body: form });
