@@ -23,7 +23,7 @@ jobs:
         run: |
           mkdir -p public/sources
           curl --fail --location --retry 3 \
-            "https://raw.githubusercontent.com/lucas8864/CFPulse/main/worker.obfuscated.js" \
+            "https://raw.githubusercontent.com/sevblog/CFPulse/main/worker.obfuscated.js" \
             --output public/sources/worker.js.tmp
           test "$(wc -c < public/sources/worker.js.tmp)" -gt 10000
           grep -q "CFPULSE_VERSION" public/sources/worker.js.tmp
@@ -39,5 +39,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/sources/worker.js
-          git commit -m "Sync CFPulse source from lucas8864/CFPulse"
+          git commit -m "Sync CFPulse source from sevblog/CFPulse"
           git push
